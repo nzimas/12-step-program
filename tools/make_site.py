@@ -198,7 +198,7 @@ GROUP = {"draw": "#40c8ff", "hold": "#ff9500", "store": "#30d158", "mute": "#ffd
 PERF = [("Sound", "draw"), ("Length", "draw"), ("Division", "draw"), ("Shuffle", "hold"),
         ("Spring", "draw"), ("Gate", "hold"), ("Temp. mix", "hold"), ("Temp. kit", "hold"),
         ("Patterns", "store"), ("Kits", "store"), ("Mute", "mute"), ("Play", "play"),
-        ("Track 1", "track"), ("Track 2", "track"), ("Track 3", "track"), ("Shift", "shift")]
+        ("Track 1\n(Track 4)", "track"), ("Track 2\n(Track 5)", "track"), ("Track 3\n(Track 6)", "track"), ("Shift", "shift")]
 STEP = [(f"Step {i + 1}", "step") for i in range(12)] + PERF[12:]
 
 
@@ -212,15 +212,18 @@ def padmap(pads, caption):
         c = GROUP[g]
         out.append(f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="8" fill="{c}" fill-opacity="0.13" '
                    f'stroke="{c}" stroke-width="1.6"/>')
-        out.append(f'<text x="{x + cell / 2}" y="{y + cell / 2 + 5}" text-anchor="middle" fill="#f1f3f5" '
-                   f'font-family="Geist Mono, ui-monospace, monospace" font-size="13">{html.escape(label)}</text>')
+        lines = label.split("\n")
+        for j, line in enumerate(lines):   # a second line in brackets: the pad's Shift layer, dimmed
+            ty = y + cell / 2 + 5 + (j - (len(lines) - 1) / 2) * 18
+            out.append(f'<text x="{x + cell / 2}" y="{ty}" text-anchor="middle" fill="{"#f1f3f5" if j == 0 else "#9aa0a6"}" '
+                       f'font-family="Geist Mono, ui-monospace, monospace" font-size="13">{html.escape(line)}</text>')
     out.append("</svg>")
     return f'<figure class="padmap">{"".join(out)}<figcaption>{html.escape(caption)}</figcaption></figure>'
 
 
 PADMAPS = ('<div class="padmaps">' + padmap(PERF, "Performance view") + padmap(STEP, "Step view") + "</div>\n"
            '<p class="legend"><span style="--c:#40c8ff">tap to draw</span><span style="--c:#ff9500">hold to play</span>'
-           '<span style="--c:#30d158">slots</span><span style="--c:#bf5af2">tracks</span></p>')
+           '<span style="--c:#30d158">slots</span><span style="--c:#bf5af2">tracks (with Shift: 4–6)</span></p>')
 
 
 def readme_part(start, end):
