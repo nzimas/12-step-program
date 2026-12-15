@@ -30,7 +30,7 @@ machine that makes its own sound, over Bluetooth to a speaker or headphones and 
 - **Performance pads**, held to play: a shuffle with drum fills, a rhythmic gate, a temporary mix with new levels,
   pans and envelopes, and a temporary kit with treated sounds. Let go and the beat comes back as it was.
 - **A spring reverb** on every track, from dry to drenched, and a master stage that keeps the mix loud and clean.
-- **8 kits, 8 patterns and 8 sessions** saved on the Pocket.
+- **8 sessions of 8 patterns each, and 8 kits**, saved on the Pocket.
 - **Bluetooth audio** to a speaker or headphones: it pairs by itself.
 - **USB audio** with 8 channels (the stereo mix and each track on its own), and USB MIDI.
 
@@ -142,11 +142,16 @@ patterns running.
 
 ## Kits, patterns and sessions
 
-The Pocket keeps 8 of each, through power cycles and firmware updates.
+The Pocket keeps 8 sessions, each with its own 8 patterns, and 8 kits, through power cycles and firmware updates.
 
-- A **kit** holds each track's sound, spring balance, level and pan, and the spring settings.
-- A **pattern** holds each track's steps, length and clock division.
-- A **session** holds a kit, a pattern, the tempo, the mutes and the selected track.
+- A **session** holds a kit, the beat playing, the tempo, the mutes, the selected track and its own 8 pattern slots.
+- A **pattern** holds each track's steps, length and clock division. The pattern slots always belong to the
+  session you are in: load another session and you see its patterns. Saving a session in another slot takes its
+  patterns along.
+- A **kit** holds each track's sound, spring balance, level and pan, and the spring settings. The kit slots are
+  shared by every session, to reuse a kit in a new one.
+
+The Pocket starts in the session you used last.
 
 Tap the third row's **2nd** pad for kit slots (cyan), its **1st** pad for pattern slots (lime), and **Shift +** its
 1st pad for session slots (violet). The top two rows become slots 1–8. **Hold** a slot for about half a second to

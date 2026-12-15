@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 REPO = "https://github.com/nzimas/12-step-program"
 NAME = "12-Step Program"
-VERSION = "0.1"
+VERSION = "0.2"
 CSS_V = hashlib.sha256((DOCS / "css/site.css").read_bytes()).hexdigest()[:10]
 LOGO_V = hashlib.sha256((ROOT / "assets/logo/12step-logotype-white.svg").read_bytes()).hexdigest()[:10]
 

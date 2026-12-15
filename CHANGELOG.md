@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2 (2026-12-15)
+
+- Each session now holds its own 8 patterns: 8 sessions, 64 pattern slots. The pattern slots show the current
+  session's patterns. Patterns saved before this update belong to session 1.
+- Saving a session in another slot takes its patterns along.
+- The Pocket starts in the session you used last.
+
 ## 0.1 — first public release (2026-12-15)
 
 - Six synthesized drum tracks, 12 steps each, with their own lengths and clock divisions.

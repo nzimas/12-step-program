@@ -1,9 +1,9 @@
 {
-  "version": "0.1",
+  "version": "0.2",
   "files": {
     "app": {
       "file": "12-step-program.bin",
-      "sha256": "840cd1bb40cff6684456d917b02c4eb0c6b34d67c3989b3e7a037d7e5cacd368"
+      "sha256": "40bf412044adc7f058436ee4bbe6db3e5a16b338505920c19a564b7b4c27767c"
     },
     "install": {
       "file": "install.bin",

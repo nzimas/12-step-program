@@ -89,9 +89,16 @@ static uint8_t mixerPressed;       /* pads 0-7 pressed for the mixer, still down
 #if !POCKET_DRUM_LEGACY
 // Kit, pattern and session slots, kept in the platform's settings store
 // across power cycles and firmware updates. In a slot mode, a tap on a slot
-// loads it and a hold saves to it.
+// loads it and a hold saves to it. Eight sessions each hold eight patterns:
+// the pattern slots always show the current session's. The kit slots are a
+// shared library for reuse; a session keeps its own kit as well.
 enum SlotMode : uint8_t { SlotsOff, SlotsKits, SlotsPatterns, SlotsSessions, SlotModes };
+// Store keys: kits 0-7, sessions 16-23, each session's patterns 32-39, the
+// current session 40. Keys 8-15 held the patterns before they belonged to a
+// session; they are read once, into session 1, and never written again.
+// Key 30 is the platform's Bluetooth speaker.
 static constexpr uint8_t slotKeyBase[SlotModes] = {0, 0, 8, 16};
+static constexpr uint8_t bankKeyBase = 32, currentSessionKey = 40;
 static constexpr uint32_t slotColors[SlotModes] = {0, 0x00C0FF, 0x80FF20, 0xD050FF};
 static SlotMode slotMode;
 static uint8_t slotFilled[SlotModes];
@@ -117,6 +124,17 @@ struct SessionRecord {
     uint8_t kit[POCKET_DRUMS_KIT_BYTES];
 };
 static constexpr uint8_t patternMagic = 0x50, sessionMagic = 0x53, recordVersion = 1;
+// One session's eight patterns, kept in RAM for the current session.
+struct PatternBank {
+    uint8_t magic, version, filled, reserved;
+    PatternTrack patterns[slotCount][Sequencer::trackCount];
+};
+struct CurrentSession {
+    uint8_t magic, index;
+};
+static constexpr uint8_t bankMagic = 0x42, currentMagic = 0x43;
+static PatternBank bank;
+static uint8_t sessionIndex;
 // One buffer serves every slot record; slots are only touched from the loop.
 static union {
     uint8_t kit[POCKET_DRUMS_KIT_BYTES];
@@ -295,16 +313,10 @@ static void applyPattern(const PatternTrack *tracks) {
         sequencer.setPattern(index, tracks[index].steps, tracks[index].length, tracks[index].division);
 }
 
-// Bytes of the record for this mode, filled from the current state.
+// Bytes of the record for a kit or a session, filled from the current state.
 static int buildRecord(SlotMode mode) {
     memset(&slotRecord, 0, sizeof(slotRecord));
     if (mode == SlotsKits) return int(pocket_drums_save_kit(slotRecord.kit));
-    if (mode == SlotsPatterns) {
-        slotRecord.pattern.magic = patternMagic;
-        slotRecord.pattern.version = recordVersion;
-        capturePattern(slotRecord.pattern.tracks);
-        return sizeof(PatternRecord);
-    }
     SessionRecord &session = slotRecord.session;
     session.magic = sessionMagic;
     session.version = recordVersion;
@@ -324,21 +336,66 @@ static bool recordValid(SlotMode mode, int length) {
     return length >= int(sizeof(SessionRecord)) && slotRecord.session.magic == sessionMagic && slotRecord.session.version == recordVersion;
 }
 
+// Reads a session's patterns into the bank; an empty bank if it has none yet.
+static bool readBank(unsigned session) {
+    const int length = smcpad_store_read(bankKeyBase + session, &bank, sizeof(bank));
+    if (length >= int(sizeof(bank)) && bank.magic == bankMagic && bank.version == recordVersion) return true;
+    memset(&bank, 0, sizeof(bank));
+    bank.magic = bankMagic;
+    bank.version = recordVersion;
+    return false;
+}
+
+static bool writeBank(unsigned session) {
+    return smcpad_store_write(bankKeyBase + session, &bank, sizeof(bank)) == int(sizeof(bank));
+}
+
+static void rememberSession(unsigned session) {
+    sessionIndex = uint8_t(session);
+    slotCurrent[SlotsSessions] = int8_t(session);
+    CurrentSession current = {0, 0};
+    if (smcpad_store_read(currentSessionKey, &current, sizeof(current)) == int(sizeof(current)) &&
+        current.magic == currentMagic && current.index == session)
+        return;
+    current = {currentMagic, uint8_t(session)};
+    smcpad_store_write(currentSessionKey, &current, sizeof(current));
+}
+
 static bool saveSlot(SlotMode mode, unsigned slot) {
+    if (mode == SlotsPatterns) {
+        // Into the current session's patterns.
+        capturePattern(bank.patterns[slot]);
+        bank.filled |= uint8_t(1u << slot);
+        if (!writeBank(sessionIndex)) {
+            readBank(sessionIndex);
+            slotFilled[SlotsPatterns] = bank.filled;
+            return false;
+        }
+        slotFilled[SlotsPatterns] = bank.filled;
+        slotCurrent[SlotsPatterns] = int8_t(slot);
+        return true;
+    }
+    // Saving the session in another slot takes its patterns along.
+    if (mode == SlotsSessions && slot != sessionIndex && !writeBank(slot)) return false;
     const int length = buildRecord(mode);
     if (smcpad_store_write(slotKeyBase[mode] + slot, &slotRecord, length) != length) return false;
     slotFilled[mode] |= uint8_t(1u << slot);
     slotCurrent[mode] = int8_t(slot);
+    if (mode == SlotsSessions) rememberSession(slot);
     return true;
 }
 
 static bool loadSlot(SlotMode mode, unsigned slot) {
+    if (mode == SlotsPatterns) {
+        if (!(bank.filled & (1u << slot))) return false;
+        applyPattern(bank.patterns[slot]);
+        slotCurrent[mode] = int8_t(slot);
+        return true;
+    }
     const int length = smcpad_store_read(slotKeyBase[mode] + slot, &slotRecord, sizeof(slotRecord));
     if (!recordValid(mode, length)) return false;
     if (mode == SlotsKits) {
         if (!pocket_drums_load_kit(slotRecord.kit, unsigned(length))) return false;
-    } else if (mode == SlotsPatterns) {
-        applyPattern(slotRecord.pattern.tracks);
     } else {
         const SessionRecord &session = slotRecord.session;
         if (!pocket_drums_load_kit(session.kit, session.kitLength)) return false;
@@ -349,18 +406,43 @@ static bool loadSlot(SlotMode mode, unsigned slot) {
             tempoTenths = session.tempoTenths;
             pocket_drums_set_tempo(tempoTenths);
         }
+        // The pattern slots now show this session's patterns.
+        readBank(slot);
+        slotFilled[SlotsPatterns] = bank.filled;
+        slotCurrent[SlotsPatterns] = -1;
+        rememberSession(slot);
     }
     slotCurrent[mode] = int8_t(slot);
     return true;
 }
 
-// Learn which slots hold data, once at start.
+// Learn which slots hold data, once at start, and open the last session.
 static void scanSlots() {
     for (unsigned mode = SlotsKits; mode < SlotModes; ++mode) {
+        if (mode == SlotsPatterns) continue;
         for (unsigned slot = 0; slot < slotCount; ++slot) {
             const int length = smcpad_store_read(slotKeyBase[mode] + slot, &slotRecord, sizeof(slotRecord));
             if (recordValid(SlotMode(mode), length)) slotFilled[mode] |= uint8_t(1u << slot);
         }
+    }
+    // Patterns saved before sessions held patterns become session 1's.
+    if (!readBank(0)) {
+        for (unsigned slot = 0; slot < slotCount; ++slot) {
+            const int length = smcpad_store_read(slotKeyBase[SlotsPatterns] + slot, &slotRecord, sizeof(slotRecord));
+            if (!recordValid(SlotsPatterns, length)) continue;
+            memcpy(bank.patterns[slot], slotRecord.pattern.tracks, sizeof(bank.patterns[slot]));
+            bank.filled |= uint8_t(1u << slot);
+        }
+        if (bank.filled) writeBank(0);
+    }
+    CurrentSession current = {0, 0};
+    if (smcpad_store_read(currentSessionKey, &current, sizeof(current)) == int(sizeof(current)) &&
+        current.magic == currentMagic && current.index < slotCount)
+        sessionIndex = current.index;
+    if (!(slotFilled[SlotsSessions] & (1u << sessionIndex)) || !loadSlot(SlotsSessions, sessionIndex)) {
+        readBank(sessionIndex);
+        slotFilled[SlotsPatterns] = bank.filled;
+        slotCurrent[SlotsSessions] = int8_t(sessionIndex);
     }
 }
 
@@ -834,13 +916,16 @@ static void servicePairing() {
             Serial.println(" us");
             ledsDirty = true;
         } else if (!overflow && used == 3 && memcmp(line, "sl?", 3) == 0) {
-            // Test hook: saved kit, pattern and session slots as bit masks, then the tempo.
+            // Test hook: saved kit slots, the current session's patterns and the
+            // session slots as bit masks, then the current session and the tempo.
             Serial.print("Slots ");
             Serial.print(slotFilled[SlotsKits], HEX);
             Serial.print(' ');
             Serial.print(slotFilled[SlotsPatterns], HEX);
             Serial.print(' ');
             Serial.print(slotFilled[SlotsSessions], HEX);
+            Serial.print(" session ");
+            Serial.print(sessionIndex + 1);
             Serial.print(" tempo ");
             Serial.println(tempoTenths);
         } else if (!overflow && used == 3 && memcmp(line, "sl!", 3) == 0) {
@@ -851,6 +936,10 @@ static void servicePairing() {
                 slotFilled[mode] = 0;
                 slotCurrent[mode] = -1;
             }
+            for (unsigned slot = 0; slot < slotCount; ++slot) smcpad_store_write(bankKeyBase + slot, &empty, 1);
+            smcpad_store_write(currentSessionKey, &empty, 1);
+            readBank(0);
+            sessionIndex = 0;
             Serial.println("Slots cleared");
             ledsDirty = true;
         } else if (!overflow && used == 3 && memcmp(line, "pt?", 3) == 0) {
