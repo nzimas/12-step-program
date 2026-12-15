@@ -1,0 +1,85 @@
+<div class="hero">
+  <p class="eyebrow">Firmware for M-VAVE SMC-PAD Pocket</p>
+  <h1>A drum machine in your pocket</h1>
+  <p>12-Step Program turns the SMC-PAD Pocket into a self-contained drum machine: 6 synthesized tracks, 12 steps
+    each, every track with its own length and pace. It makes its own sound, to a Bluetooth speaker or over USB.</p>
+  <p class="sub">Hold a pad to shuffle, gate, remix or recolour the beat. Let go, and it comes back.</p>
+  <div class="cta">
+    <a class="btn primary" href="install.html">Install via browser</a>
+    <a class="btn" href="tutorial.html">Make a beat</a>
+    <a class="btn" href="manual.html">Read manual</a>
+  </div>
+</div>
+
+<section class="demo" id="demo" aria-label="Demos">
+  <div class="demo-head">
+    <p class="demo-title">Demos</p>
+    <p class="demo-state">Rendered by the firmware's own code</p>
+  </div>
+  <canvas class="demo-scope" aria-hidden="true"></canvas>
+  <ol class="demo-list">
+    <li data-src="assets/demo/shuffle-fills.mp3">
+      <button class="demo-play" type="button" aria-label="Play Shuffle with fills" aria-pressed="false">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"/></svg>
+      </button>
+      <span class="demo-name">Shuffle with fills<small>a 4/4 groove, plain, then the shuffle pad held</small></span>
+      <span class="demo-bpm">0:30</span>
+    </li>
+    <li data-src="assets/demo/polymeter.mp3">
+      <button class="demo-play" type="button" aria-label="Play Polymeter" aria-pressed="false">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"/></svg>
+      </button>
+      <span class="demo-name">Polymeter<small>loops of 7, 5 and 12 steps, plain and shuffled</small></span>
+      <span class="demo-bpm">0:30</span>
+    </li>
+    <li data-src="assets/demo/envelopes.mp3">
+      <button class="demo-play" type="button" aria-label="Play Envelopes" aria-pressed="false">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"/></svg>
+      </button>
+      <span class="demo-name">Envelopes<small>plain bars and temporary envelopes, a new draw each time</small></span>
+      <span class="demo-bpm">0:30</span>
+    </li>
+    <li data-src="assets/demo/temporary-mix.mp3">
+      <button class="demo-play" type="button" aria-label="Play Temporary mix" aria-pressed="false">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"/></svg>
+      </button>
+      <span class="demo-name">Temporary mix<small>four holds of the mix pad, in stereo</small></span>
+      <span class="demo-bpm">0:24</span>
+    </li>
+  </ol>
+</section>
+
+<h2 id="pads">16 pads</h2>
+<p>Two views. In performance view you draw, hold and play; in step view the top three rows are the selected
+  track's 12 steps. Tap Shift to switch.</p>
+<!-- PADMAPS -->
+
+<h2 id="what">What it does</h2>
+<dl class="features">
+  <dt>6 tracks</dt>
+  <dd>Kick, snare, hi-hat, struck metal, industrial noise and mechanical impacts, synthesized on the Pocket. Tap
+    Sound for a new one from the track's recipes: FM, Karplus–Strong strings, modal resonators, particles,
+    formants.</dd>
+  <dt>12 steps</dt>
+  <dd>Each track has its own length, 1 to 12 steps, and its own clock division, from 1/32 to 1/4 with triplets.
+    Loops of different lengths cycle against each other.</dd>
+  <dt>Hold to play</dt>
+  <dd>A shuffle that trades material between tracks and ends bars in fills, a rhythmic gate, a temporary mix with
+    new levels, pans and envelopes, and a temporary kit of treated sounds. Let go and the beat is back.</dd>
+  <dt>Spring</dt>
+  <dd>A spring reverb on every track, from dry to drenched, and a master stage that keeps it loud and clean.</dd>
+  <dt>Memory</dt>
+  <dd>8 kits, 8 patterns and 8 sessions, kept through power cycles and updates.</dd>
+  <dt>Audio out</dt>
+  <dd>Stereo over Bluetooth to a speaker or headphones, pairing by itself. Over USB, an 8-channel audio interface:
+    the mix and every track on its own, plus USB MIDI.</dd>
+</dl>
+
+<h2 id="get">Getting it</h2>
+<p>12-Step Program is free software (GPL-3.0). You need an M-VAVE SMC-PAD Pocket, a USB cable that carries data,
+  and desktop Chrome, Edge or Opera: the <a href="install.html">installer</a> runs in the browser. No extra
+  hardware, from M-VAVE's own firmware. Source on <a href="https://github.com/nzimas/12-step-program">GitHub</a>.</p>

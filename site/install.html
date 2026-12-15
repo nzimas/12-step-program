@@ -1,0 +1,68 @@
+<h1>Install 12-Step Program</h1>
+<p class="lead">You need desktop Chrome, Edge or Opera, and a USB cable that carries data.</p>
+
+<div class="warn">
+  <p><b>Unofficial firmware.</b> Not made or supported by M-VAVE. It replaces the Pocket's firmware, M-VAVE's is not
+    kept, and it may void your warranty. At your own risk: <a href="https://github.com/nzimas/12-step-program#disclaimer">disclaimer</a>.</p>
+</div>
+
+<ol class="wizard" aria-live="polite">
+  <li class="wstep" id="s1">
+    <h2><span class="num">1</span><span class="title">Connect</span><span class="sum"></span></h2>
+    <div class="wbody">
+      <p>Plug the Pocket in and switch it on. Close other MIDI apps.</p>
+      <label class="check"><input type="checkbox" id="agree"><span>I accept the risk.</span></label>
+      <button class="btn primary" id="connect" disabled>Find my Pocket</button>
+      <p class="msg"></p>
+    </div>
+  </li>
+  <li class="wstep" id="s2">
+    <h2><span class="num">2</span><span class="title">Prepare</span><span class="sum"></span></h2>
+    <div class="wbody">
+      <p class="what"></p>
+      <button class="btn primary" id="prepare">Start</button>
+      <div class="bar" hidden><div></div></div>
+      <p class="msg"></p>
+    </div>
+  </li>
+  <li class="wstep" id="s3">
+    <h2><span class="num">3</span><span class="title">Restart</span><span class="sum"></span></h2>
+    <div class="wbody">
+      <ol class="replug">
+        <li>Switch the Pocket <b>off</b>.</li>
+        <li><b>Unplug</b> the cable. Wait 3 seconds.</li>
+        <li>Plug it back in. Switch it <b>on</b>. The pads stay dark.</li>
+      </ol>
+      <button class="btn primary" id="continue">Continue</button>
+      <p class="hint">Pick <b>SMC-PAD bootloader</b> in the list.</p>
+      <p class="msg"></p>
+    </div>
+  </li>
+  <li class="wstep" id="s4">
+    <h2><span class="num">4</span><span class="title">Install</span><span class="sum"></span></h2>
+    <div class="wbody">
+      <button class="btn primary" id="write">Install</button>
+      <p class="hint">Pick <b>SMC-PAD bootloader</b> in the list.</p>
+      <div class="bar" hidden><div></div></div>
+      <p class="msg"></p>
+    </div>
+  </li>
+  <li class="wstep" id="s5">
+    <h2><span class="num">✓</span><span class="title">Done</span><span class="sum"></span></h2>
+    <div class="wbody">
+      <p>Your Pocket runs 12-Step Program.</p>
+      <div class="cta">
+        <a class="btn primary" href="tutorial.html">Make a beat</a>
+        <a class="btn" href="manual.html">Manual</a>
+      </div>
+    </div>
+  </li>
+</ol>
+
+<p class="note" id="fw"></p>
+
+<h2>If it stops</h2>
+<p>Reload this page and start again. Before step 3, M-VAVE's firmware still starts as before. After step 3, the
+  Pocket waits with dark pads until the install is finished; Find my Pocket picks it up there.</p>
+
+<script src="js/donate-nudge.js" defer data-for="#connect" data-name="12-Step Program"></script>

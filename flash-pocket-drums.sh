@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Flash Pocket Drums over USB through the open bootloader (DFU). No Pico needed.
+# Flash 12-Step Program over USB through the open bootloader (DFU). No Pico needed.
 #
 #   ./flash-pocket-drums.sh            # Bluetooth + USB audio + MIDI image (default)
 #   ./flash-pocket-drums.sh usb        # USB-only image
 #   ./flash-pocket-drums.sh path/to.bin
 #
 # Uses the SDK's host/dfu_flash.sh, taught to find the running app by its
-# "Pocket Drums" USB name. Needs dfu-util (brew install dfu-util).
+# "12-Step Program" USB name. Needs dfu-util (brew install dfu-util).
 set -euo pipefail
 
 project=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +21,9 @@ esac
 
 script=$(mktemp "${TMPDIR:-/tmp}/dfu_flash.XXXXXX")
 trap 'rm -f "$script"' EXIT
-sed 's/^APP_NAME="[^"]*"/APP_NAME="Pocket Drums"/' "$repo/host/dfu_flash.sh" > "$script"
-grep -q '^APP_NAME="Pocket Drums"' "$script" || { echo "Could not adapt dfu_flash.sh" >&2; exit 2; }
+# builds from before the rename called themselves Pocket Drums on USB
+sed -e 's/^APP_NAME="[^"]*"/APP_NAME="12-Step Program"/' \
+    -e 's/^APP_NAME_LEGACY="[^"]*"/APP_NAME_LEGACY="Pocket Drums"/' "$repo/host/dfu_flash.sh" > "$script"
+grep -q '^APP_NAME="12-Step Program"' "$script" || { echo "Could not adapt dfu_flash.sh" >&2; exit 2; }
 shasum -a 256 "$image"
 bash "$script" "$image"

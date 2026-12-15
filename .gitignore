@@ -5,3 +5,5 @@ pocket-drums/build/
 # Local backup of the platform core's mono sources (not ours to publish)
 platform-backup-mono.tar.gz
 .DS_Store
+.claude/
+docs/_preview/

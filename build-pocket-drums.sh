@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Link Pocket Drums against the built BR25 USB audio core.
+# Link 12-Step Program against the built BR25 USB audio core.
 set -euo pipefail
 
 project=$(cd "$(dirname "$0")" && pwd)

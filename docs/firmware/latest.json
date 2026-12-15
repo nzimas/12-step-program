@@ -1,0 +1,17 @@
+{
+  "version": "0.1",
+  "files": {
+    "app": {
+      "file": "12-step-program.bin",
+      "sha256": "840cd1bb40cff6684456d917b02c4eb0c6b34d67c3989b3e7a037d7e5cacd368"
+    },
+    "install": {
+      "file": "install.bin",
+      "sha256": "28006d1e99309b378953d1976b482a4d0ee5122e9331c0fd33b81499e9d8d256"
+    },
+    "boot": {
+      "file": "boot_area.bin",
+      "sha256": "e92f4ccd2cf5dfd9f69dbb940cbe8474066fbc85e8858639992dc188d2b182e8"
+    }
+  }
+}
