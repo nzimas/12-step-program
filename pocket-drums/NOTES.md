@@ -121,7 +121,7 @@ SID's store is its own: 0x65000 to 0x6AFFF, magic "12SD", 64 keys. It never read
 
 Step locks act as in tank: drive and crush are tank's per-hit stage (drive x2, x4 or x8 into the soft knee with tank's makeups; crush dropping 8, 10 or 12 bits with a 1-, 2- or 3-sample hold), applied to the track after its voice and before its level. A hold freezes the envelope after the attack and lets it die away 60 dB over about 0.4, 1 or 2.5 s, faster if the note releases first. Build 1's hold froze the level for good, so a held note hung after Stop. Stop now also closes every gate, ends every hold and caps releases at rate 8 (`pocket_drums_release_notes`, which in SID covers the drums too).
 
-The pitch rows (Shift and Mute held) are ZX's, described above, with the same code. In SID the transpose moves the melodic tracks only: no SID drum is tuned to the scale. Melodic notes have no floor to fold at.
+The pitch rows (Shift and Mute held) are ZX's, described above, with the same code. In SID the transpose moves the melodic tracks and the drums tuned to the scale (some snares, toms, bells, sync and drip sounds). Melodic notes have no floor to fold at.
 
 `tools/sid-render.cpp` renders families, grooves and a kit round trip on the host with the real sequencer, and `tools/sid-check.c` checks aliasing, filter response, envelope timing, motif colour and family loudness (`loud`). `research/sid/engine.md` records the design and measurements.
 
