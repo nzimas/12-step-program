@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=a02a3ab474">
+<link rel="stylesheet" href="css/site.css?v=f775860986">
 </head>
 <body>
 <div class="layout">
@@ -43,6 +43,20 @@
   <div class="content">
     <main>
 <h1 id="changelog">Changelog</h1>
+<h2 id="03-2026-12-16">0.3 (2026-12-16)</h2>
+<ul>
+<li>Three flavours, each a firmware of its own with its own kits, patterns and sessions. The installer asks which:</li>
+<li><b>SID</b>: the Commodore 64's SID chip. Drums from filtered pulse waves, noise, sync and ring modulation, a bass and a lead.</li>
+<li><b>ZX</b>: the ZX Spectrum's AY chip and beeper, with a bass and a lead.</li>
+<li><b>Tank</b>: the drum machine of 0.2, with its spring-reverb tank.</li>
+<li>SID and ZX draw a dark scale and root at every start. The bass and lead play 12-note motifs in it: you choose which steps play. Shift + Mute held opens the pitch rows: octave of the selected track, and transpose of the whole composition. A ping-pong echo synced to the tempo takes the place of the spring.</li>
+<li>Pattern generator: Shift + the temporary-mix pad draws a whole new pattern in one of several styles. In step view, hold a track pad and tap the top-left pad for a new phrase on that track alone.</li>
+<li>Per-step values: in step view, hold a track pad and tap pads 2 to 7 for new per-step pans, levels, drive, crush, sends and holds. Pans and levels stay within the track's own. Patterns and sessions save them.</li>
+<li>Shift + Sound draws a whole new kit.</li>
+<li>More sounds per track in Tank, and phrases that repeat themselves less.</li>
+<li>New phrases, new patterns and pattern changes now land on the beat while playing.</li>
+<li>Saving a session no longer risks freezing the Pocket: slots are kept in a store of the firmware's own.</li>
+</ul>
 <h2 id="02-2026-12-15">0.2 (2026-12-15)</h2>
 <ul>
 <li>Each session now holds its own 8 patterns: 8 sessions, 64 pattern slots. The pattern slots show the current session's patterns. Patterns saved before this update belong to session 1.</li>
@@ -73,6 +87,6 @@
     </footer>
   </div>
 </div>
-<script src="js/menu.js?v=a02a3ab474"></script>
+<script src="js/menu.js?v=f775860986"></script>
 </body>
 </html>

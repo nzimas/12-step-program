@@ -1,3 +1,45 @@
+diff --git a/arduino/sim/sim_runtime.cpp b/arduino/sim/sim_runtime.cpp
+index c900f14..5676628 100644
+--- a/arduino/sim/sim_runtime.cpp
++++ b/arduino/sim/sim_runtime.cpp
+@@ -196,29 +196,32 @@ int smcpad_store_write(int key, const void *buf, int len)
+     return len;
+ }
+ 
+-static uint8_t flash[SMCPAD_FLASH_END - SMCPAD_FLASH_BEGIN];
++// Both data areas the device allows (USRFLASH and the application area's top), held in
++// one image of the whole 512 KB flash so addresses need no translation.
++static uint8_t flash[0x80000];
+ static bool flash_ready;
+ static bool flash_range(uint32_t a, uint32_t n)
+ {
+     if (!flash_ready) { memset(flash, 0xFF, sizeof(flash)); flash_ready = true; }
+-    return a >= SMCPAD_FLASH_BEGIN && a < SMCPAD_FLASH_END && n <= SMCPAD_FLASH_END - a;
++    return (a >= SMCPAD_FLASH_BEGIN && a < SMCPAD_FLASH_END && n <= SMCPAD_FLASH_END - a) ||
++           (a >= SMCPAD_FLASH_APPDATA_BEGIN && a < SMCPAD_FLASH_APPDATA_END && n <= SMCPAD_FLASH_APPDATA_END - a);
+ }
+ int smcpad_flash_erase(uint32_t addr)
+ {
+     if ((addr & 0xFFF) || !flash_range(addr, 0x1000)) return -1;
+-    memset(flash + addr - SMCPAD_FLASH_BEGIN, 0xFF, 0x1000);
++    memset(flash + addr, 0xFF, 0x1000);
+     return 0;
+ }
+ int smcpad_flash_write(uint32_t addr, const void *data, uint32_t len)
+ {
+     if (!flash_range(addr, len)) return -1;
+-    for (uint32_t i = 0; i < len; i++) flash[addr - SMCPAD_FLASH_BEGIN + i] &= ((const uint8_t *)data)[i];
++    for (uint32_t i = 0; i < len; i++) flash[addr + i] &= ((const uint8_t *)data)[i];
+     return (int)len;
+ }
+ int smcpad_flash_read(uint32_t addr, void *data, uint32_t len)
+ {
+     if (!flash_range(addr, len)) return -1;
+-    memcpy(data, flash + addr - SMCPAD_FLASH_BEGIN, len);
++    memcpy(data, flash + addr, len);
+     return (int)len;
+ }
+ 
 diff --git a/arduino/sketches/SMCPadStock/SMCPadStock.ino b/arduino/sketches/SMCPadStock/SMCPadStock.ino
 index 2fa7fe6..88b1d2e 100644
 --- a/arduino/sketches/SMCPadStock/SMCPadStock.ino
@@ -124,6 +166,35 @@ index 9135c6f..8a7ef05 100644
  before the installer's step 1: 0x1000..0x26000 stayed stock, the IDG page at 0x4C000 read all
  `FF` (so `install_main` never made it to its first `diag()`), and the pad enumerated as
  nothing. Reproduced 2026-11-13 with the same signature (sector 0 pointing at 0x41000,
+diff --git a/docs/flash-layout.md b/docs/flash-layout.md
+index e4e9807..bb42ac3 100644
+--- a/docs/flash-layout.md
++++ b/docs/flash-layout.md
+@@ -214,6 +214,24 @@ directory it loaded, so the stock firmware started with our values, could not fi
+ resources and hung before USB init.  Recovered with the Pico.  Rule since then: either the
+ stock firmware or ours, never both.
+ 
++## Data areas for sketches
++
++`smcpad_flash_erase/write/read` (`fw/smcpad/arduino/smcpad_rt.c`) take two areas and refuse
++everything else:
++
++| flash | size | stored | read |
++|---|---|---|---|
++| `0x77000`-`0x7E000` USRFLASH | 28 KB | plain (above the VM) | through the SFC map |
++| `0x59000`-`0x71000` top of the application area | 96 KB | plain | raw over SPI0, a page at a time |
++
++The second one lies below `vm_saddr`, where the SFC descrambles every mapped read, so data is
++written plain and read back with the SFC suspended (`smcpad_flash_read_raw`, the `CMD_RD`
++case of `flash_op_ram`: RAM code, interrupts off for one page, every wait bounded). It stays
++across updates because DFU alt 0 (`fw/boot/dfu.c`) erases only the sectors an image covers:
++an image must end below `0x59000`, an app area of 320 KB. The bootloader's own update uses
++`0x41000`-`0x4D000`, below it. 12-Step Program keeps one flavour's slots in each 24 KB of it,
++from the top down (ZX at `0x6B000`), and its build refuses an image that reaches `0x59000`.
++
+ ## Writing flash from our own firmware
+ 
+ `fw/smcpad/smcpad_flash.c` erases and programs over SPI0 with the SFC suspended, every wait
 diff --git a/fw/build.sh b/fw/build.sh
 index 278ea94..a882c66 100755
 --- a/fw/build.sh
@@ -211,7 +282,7 @@ index 50e1053..e6e7695 100644
 +smcpad_reset_record
 +smcpad_fault_get
 diff --git a/fw/smcpad/arduino/smcpad_rt.c b/fw/smcpad/arduino/smcpad_rt.c
-index a8feab1..a428d2e 100644
+index a8feab1..a64a05f 100644
 --- a/fw/smcpad/arduino/smcpad_rt.c
 +++ b/fw/smcpad/arduino/smcpad_rt.c
 @@ -28,6 +28,9 @@ void smcpad_boot_ok(void)
@@ -224,7 +295,117 @@ index a8feab1..a428d2e 100644
      local_irq_disable();
      JL_USB->CON0 = 0;
      JL_USB_IO->CON0 &= ~(BIT(DPPU) | BIT(DMPU) | BIT(DPPD) | BIT(DMPD));
-@@ -310,3 +313,85 @@ void smcpad_serial_flush(void)
+@@ -141,29 +144,55 @@ int smcpad_store_write(int key, const void *buf, int len)
+     return syscfg_write(CFG_USER_DEFINE_BEGIN + key, (void *)buf, len);
+ }
+ 
+-/* ------------------------------------------------------------------ raw flash: USRFLASH only
+- * Flash 0x77000-0x7E000 (the GrooveBox repository's docs/design.md): above the VM, stored plain; the stock
+- * firmware kept its presets there. BTIF (0x75000), USRTRIM (0x7E000), key_mac (0x7F000), the
+- * VM and everything below (application, bootloader) are refused.
++/* ------------------------------------------------------------------ raw flash: data areas
++ * Two areas, and nothing else (BTIF 0x75000, USRTRIM 0x7E000, key_mac 0x7F000, the VM, the
++ * bootloader and the application are refused):
++ *  - USRFLASH, flash 0x77000-0x7E000 (the GrooveBox repository's docs/design.md): above the
++ *    VM, so stored plain and read straight from the mapped flash (CPU 0x1E00000 = flash
++ *    0x1000). The stock firmware kept its presets there.
++ *  - The application area's top, flash 0x59000-0x71000 (96 KB, just below the VM): room
++ *    for data that USRFLASH cannot hold. DFU (fw/boot/dfu.c) erases only the sectors an
++ *    image covers, so this survives updates as long as images stay below 0x59000 (an app
++ *    area of 320 KB; the sketch's build checks it). The bootloader's own update uses
++ *    0x41000-0x4D000, below it. The SFC descrambles every mapped read below the VM
++ *    (docs/flash-layout.md, "Encryption"), so data here is stored plain and read back raw
++ *    over SPI0, a page at a time, never through the map.
+  * Erase / program go through our own driver (fw/smcpad/smcpad_flash.c: RAM code, interrupts
+  * off, every wait bounded, retried): the SDK's norflash_write / norflash_read never return
+- * here. Reads are plain reads of the mapped flash (CPU 0x1E00000 = flash 0x1000), which the
+- * driver keeps coherent (it drops the SFC cache after each operation). */
++ * here. The driver keeps the mapped flash coherent (it drops the SFC cache after each
++ * operation). */
+ #define USRFLASH_BEGIN  0x77000u
+ #define USRFLASH_END    0x7E000u
++#define APPDATA_BEGIN   SMCPAD_FLASH_APPDATA_BEGIN
++#define APPDATA_END     SMCPAD_FLASH_APPDATA_END
+ #define FLASH_ATTEMPTS  3
+ 
+ extern int smcpad_flash_erase_sector(u32 addr, int attempts);
+ extern int smcpad_flash_program(u32 addr, const u8 *data, u32 len, int attempts);
++extern int smcpad_flash_read_raw(u32 addr, u8 *buf, u32 len, int attempts);
++
++/* One page of RAM for the driver, shared by writes and raw reads (both run from the loop,
++ * never at once). */
++static u8 flash_page[256];
++
++static int in_range(uint32_t addr, uint32_t len, uint32_t begin, uint32_t end)
++{
++    return addr >= begin && addr < end && len <= end - addr;
++}
+ 
+ static int usrflash_range(uint32_t addr, uint32_t len)
+ {
+-    return addr >= USRFLASH_BEGIN && addr < USRFLASH_END && len <= USRFLASH_END - addr;
++    return in_range(addr, len, USRFLASH_BEGIN, USRFLASH_END);
++}
++
++static int appdata_range(uint32_t addr, uint32_t len)
++{
++    return in_range(addr, len, APPDATA_BEGIN, APPDATA_END);
+ }
+ 
+ int smcpad_flash_erase(uint32_t addr)
+ {
+-    if ((addr & 0xFFF) || !usrflash_range(addr, 0x1000)) {
++    if ((addr & 0xFFF) || !(usrflash_range(addr, 0x1000) || appdata_range(addr, 0x1000))) {
+         return -1;
+     }
+     return smcpad_flash_erase_sector(addr, FLASH_ATTEMPTS) > 0 ? 0 : -1;
+@@ -171,11 +200,11 @@ int smcpad_flash_erase(uint32_t addr)
+ 
+ int smcpad_flash_write(uint32_t addr, const void *data, uint32_t len)
+ {
+-    static u8 page[256];                    /* the driver wants the data in RAM */
++    u8 *page = flash_page;                  /* the driver wants the data in RAM */
+     const u8 *d = data;
+     uint32_t done = 0;
+ 
+-    if (!usrflash_range(addr, len)) {
++    if (!(usrflash_range(addr, len) || appdata_range(addr, len))) {
+         return -1;
+     }
+     while (done < len) {
+@@ -195,10 +224,29 @@ int smcpad_flash_write(uint32_t addr, const void *data, uint32_t len)
+ 
+ int smcpad_flash_read(uint32_t addr, void *data, uint32_t len)
+ {
+-    if (!usrflash_range(addr, len)) {
++    u8 *page = flash_page;                  /* the raw read lands in RAM first */
++    u8 *d = data;
++    uint32_t done = 0;
++
++    if (usrflash_range(addr, len)) {
++        memcpy(data, (const void *)(0x1E00000u + addr - 0x1000u), len);
++        return (int)len;
++    }
++    if (!appdata_range(addr, len)) {
+         return -1;
+     }
+-    memcpy(data, (const void *)(0x1E00000u + addr - 0x1000u), len);
++    while (done < len) {
++        uint32_t a = addr + done, n = 256 - (a & 255);
++
++        if (n > len - done) {
++            n = len - done;
++        }
++        if (smcpad_flash_read_raw(a, page, n, FLASH_ATTEMPTS) <= 0) {
++            return -1;
++        }
++        memcpy(d + done, page, n);
++        done += n;
++    }
+     return (int)len;
+ }
+ 
+@@ -310,3 +358,85 @@ void smcpad_serial_flush(void)
  }
  
  #endif
@@ -311,7 +492,7 @@ index a8feab1..a428d2e 100644
 +    return 0;
 +}
 diff --git a/fw/smcpad/arduino/smcpad_rt.h b/fw/smcpad/arduino/smcpad_rt.h
-index 4cc4a93..0c36b87 100644
+index 4cc4a93..c6c4c9b 100644
 --- a/fw/smcpad/arduino/smcpad_rt.h
 +++ b/fw/smcpad/arduino/smcpad_rt.h
 @@ -38,6 +38,25 @@ int smcpad_usbmidi_write(const uint8_t packet[4]);     /* 1 when queued */
@@ -340,6 +521,24 @@ index 4cc4a93..0c36b87 100644
  /* persistent storage: 49 keys (0..48), each a blob of up to a few KB, in the SDK's VM (16 KB
   * of flash in all, kept across firmware updates). Return the length read / written, <= 0 on
   * error or when the key was never written. Writing erases flash: not in a tight loop. */
+@@ -45,10 +64,15 @@ int smcpad_store_read(int key, void *buf, int len);
+ int smcpad_store_write(int key, const void *buf, int len);
+ 
+ /* raw flash, for bulk data (patterns): only flash 0x77000-0x7E000 (28 KB, seven 4 KB
+- * sectors); anything else is refused (-1). Erased flash reads 0xFF; a write can only clear
+- * bits, so erase the sector first. Return 0 / the length, -1 on error. */
++ * sectors) and the application area's top, 0x59000-0x71000 (96 KB, twenty-four sectors,
++ * kept across DFU updates while images stay below 0x59000); anything else is refused (-1).
++ * Erased flash reads 0xFF; a write can only clear bits, so erase the sector first. Reads in
++ * the application area's top go over SPI0 a page at a time, with interrupts off for each
++ * page, so read there sparingly. Return 0 / the length, -1 on error. */
+ #define SMCPAD_FLASH_BEGIN  0x77000u
+ #define SMCPAD_FLASH_END    0x7E000u
++#define SMCPAD_FLASH_APPDATA_BEGIN 0x59000u
++#define SMCPAD_FLASH_APPDATA_END   0x71000u
+ #define SMCPAD_FLASH_SECTOR 0x1000u
+ int smcpad_flash_erase(uint32_t addr);      /* the 4 KB sector at addr (aligned) */
+ int smcpad_flash_write(uint32_t addr, const void *data, uint32_t len);
 diff --git a/fw/smcpad/board/br25/Makefile b/fw/smcpad/board/br25/Makefile
 index 359e6bc..71edc90 100644
 --- a/fw/smcpad/board/br25/Makefile
@@ -490,6 +689,101 @@ index 6abca4e..0819ad7 100644
  #endif
          return 0;
      case SYS_DEVICE_EVENT:
+diff --git a/fw/smcpad/smcpad_flash.c b/fw/smcpad/smcpad_flash.c
+index 5dfde1e..5b3937f 100644
+--- a/fw/smcpad/smcpad_flash.c
++++ b/fw/smcpad/smcpad_flash.c
+@@ -47,6 +47,7 @@
+ #define CMD_RDSR        0x05
+ #define CMD_PP          0x02
+ #define CMD_SE          0x20                /* 4 KB sector erase */
++#define CMD_RD          0x03                /* read */
+ 
+ #define PAGE_SIZE       256
+ #define SECTOR_SIZE     4096
+@@ -307,9 +308,11 @@ static RAMFN int wait_not_busy(u32 port)
+ }
+ 
+ /*
+- * One complete operation with the SFC suspended. `cmd` is CMD_SE or CMD_PP; for CMD_PP,
+- * `data`/`len` are the bytes to program (RAM, one page at most). Interrupts must already be
+- * masked by the caller.
++ * One complete operation with the SFC suspended. `cmd` is CMD_SE, CMD_PP or CMD_RD; for
++ * CMD_PP, `data`/`len` are the bytes to program (RAM, one page at most); for CMD_RD, the
++ * `len` bytes read land in `data` (RAM). A read is what the chip stores, not what the SFC
++ * shows: below the VM start the SFC descrambles every mapped read, so data kept there in
++ * plain form can only be read this way. Interrupts must already be masked by the caller.
+  *
+  * The cache lines of the range are dropped HERE, with the SFC still suspended and interrupts
+  * off, exactly as the SDK's flushinv_dcache_api / norflash_erase do. Calling the ROM's
+@@ -328,12 +331,17 @@ static RAMFN int flash_op_ram(u32 port, u32 cmd, u32 addr, const u8 *data, u32 l
+         return err;                         /* SFC never stopped: nothing to undo */
+     }
+ 
+-    diag.sr_before = diag.sr_after_wren = diag.sr_first = diag.sr_last = 0xEE;
+-    diag.polls = 0;
+-    err = read_id(port);
+-    if (!err) err = read_status(port, &diag.sr_before);
+-    if (!err) err = spi_cmd(port, CMD_WREN);
+-    if (!err) err = read_status(port, &diag.sr_after_wren);
++    const int rd = cmd == CMD_RD;           /* a read changes nothing: no WREN, no wait, no drop */
++
++    err = 0;
++    if (!rd) {
++        diag.sr_before = diag.sr_after_wren = diag.sr_first = diag.sr_last = 0xEE;
++        diag.polls = 0;
++        err = read_id(port);
++        if (!err) err = read_status(port, &diag.sr_before);
++        if (!err) err = spi_cmd(port, CMD_WREN);
++        if (!err) err = read_status(port, &diag.sr_after_wren);
++    }
+     if (!err) {
+         cs_level(port, 0);
+         err = spi_xfer(cmd, 0, 0);
+@@ -341,17 +349,18 @@ static RAMFN int flash_op_ram(u32 port, u32 cmd, u32 addr, const u8 *data, u32 l
+         if (!err) err = spi_xfer((addr >> 8) & 0xFF, 0, 0);
+         if (!err) err = spi_xfer(addr & 0xFF, 0, 0);
+         for (u32 i = 0; !err && i < len; i++) {
+-            err = spi_xfer(data[i], 0, 0);
++            err = spi_xfer(rd ? 0xFF : data[i], rd, (u8 *)data + i);
+         }
+         cs_level(port, 1);
+     }
+-    if (!err) {
+-        err = wait_not_busy(port);
+-    }
+-
+-    sfc_drop_cache(drop_cpu, drop_len);
+-    if (variant & 1) {
+-        sfc_drop_cache(XIP_CODE_BEGIN, XIP_CODE_LEN);
++    if (!rd) {
++        if (!err) {
++            err = wait_not_busy(port);
++        }
++        sfc_drop_cache(drop_cpu, drop_len);
++        if (variant & 1) {
++            sfc_drop_cache(XIP_CODE_BEGIN, XIP_CODE_LEN);
++        }
+     }
+ 
+     /* exit_spi_code: hand the pins back to the SFC, always -- even after an error. */
+@@ -545,6 +554,16 @@ int smcpad_flash_program(u32 addr, const u8 *data, u32 len, int attempts)
+     return run(CMD_PP, addr, data, len, len, attempts);
+ }
+ 
++/* A raw read over SPI0 into `buf` (RAM), at most one page, so interrupts stay off for well
++ * under a millisecond. Returns the number of attempts it took (> 0), or a FLASH_ERR_*. */
++int smcpad_flash_read_raw(u32 addr, u8 *buf, u32 len, int attempts)
++{
++    if (!len || len > PAGE_SIZE) {
++        return FLASH_ERR_ARG;
++    }
++    return run(CMD_RD, addr, buf, len, 0, attempts);
++}
++
+ u32 smcpad_flash_sfc_con(void)
+ {
+     return SFC_CON;
 diff --git a/fw/smcpad/usb/dcd_br25.c b/fw/smcpad/usb/dcd_br25.c
 index 1075164..262222b 100644
 --- a/fw/smcpad/usb/dcd_br25.c

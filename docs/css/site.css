@@ -271,6 +271,12 @@ main .wstep h2 { display: flex; align-items: center; gap: 16px; margin: 0; paddi
 .replug { margin: 0 0 16px; padding-left: 22px; }
 .replug li { margin: 4px 0; }
 .wbody .check { margin: 0 0 16px; }
+.flavours { display: grid; gap: 10px; margin: 0 0 12px; }
+.flavour { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); cursor: pointer; }
+.flavour:has(input:checked) { border-color: var(--fg); }
+.flavour input { width: 18px; height: 18px; margin-top: 3px; flex: none; accent-color: var(--fg); }
+.flavour b { display: block; font-weight: 600; margin-bottom: 2px; }
+.flavour[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 @media (max-width: 860px) {
   .padmaps { grid-template-columns: 1fr; }
   .wbody { padding-left: 0; }

@@ -1,9 +1,9 @@
 {
-  "version": "0.2",
+  "version": "0.3",
   "files": {
     "app": {
       "file": "12-step-program.bin",
-      "sha256": "40bf412044adc7f058436ee4bbe6db3e5a16b338505920c19a564b7b4c27767c"
+      "sha256": "e55b4d62a0c16c1f02a83a565fc606afeb409aea66a605a148f6484b776a4af0"
     },
     "install": {
       "file": "install.bin",
@@ -12,6 +12,14 @@
     "boot": {
       "file": "boot_area.bin",
       "sha256": "e92f4ccd2cf5dfd9f69dbb940cbe8474066fbc85e8858639992dc188d2b182e8"
+    },
+    "app_zx": {
+      "file": "12-step-program-zx.bin",
+      "sha256": "d0c46b1d587e3a2cfa661ddc754da6cd9e91281b71f7ad1f633a6caf9ecc6d6c"
+    },
+    "app_sid": {
+      "file": "12-step-program-sid.bin",
+      "sha256": "e6e6916f239491cc83f9099036368d9b3233498904ee17de670fda81872e6440"
     }
   }
 }

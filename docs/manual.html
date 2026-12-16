@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=a02a3ab474">
+<link rel="stylesheet" href="css/site.css?v=f775860986">
 </head>
 <body>
 <div class="layout">
@@ -45,19 +45,30 @@
 <h1>Manual</h1>
 <p>Everything the Pocket does under 12-Step Program. New here? Try <a href="tutorial.html">Making a beat</a>; to install, see <a href="install.html">Install</a>.</p>
 <nav class="toc" aria-label="Contents">
+<a href="#flavours">Flavours</a>
 <a href="#the-pads">The pads</a>
 <a href="#starting">Starting</a>
 <a href="#step-view">Step view</a>
 <a href="#sounds-lengths-and-divisions">Sounds, lengths and divisions</a>
 <a href="#tempo">Tempo</a>
 <a href="#track-mixer">Track mixer</a>
-<a href="#spring-reverb">Spring reverb</a>
+<a href="#spring-reverb-and-echo">Spring reverb and echo</a>
 <a href="#performance-pads">Performance pads</a>
 <a href="#mute">Mute</a>
+<a href="#pitch-rows-sid-and-zx">Pitch rows (SID and ZX)</a>
 <a href="#kits-patterns-and-sessions">Kits, patterns and sessions</a>
 <a href="#bluetooth-audio">Bluetooth audio</a>
 <a href="#usb-audio-and-midi">USB audio and MIDI</a>
 </nav>
+<h2 id="flavours">Flavours</h2>
+<p>12-Step Program comes in three flavours. Each is a firmware of its own: only one fits on the Pocket at a time, and the installer asks which one you want.</p>
+<ul>
+<li><b>SID</b>: the Commodore 64's sound chip. Tracks 1 to 4 are drums (kick, snare, hi-hat, percussion) made from filtered pulse waves, noise, hard sync and ring modulation; track 5 is a bass and track 6 a lead.</li>
+<li><b>ZX</b>: the ZX Spectrum's AY sound chip and its beeper. Tracks 1 to 4 are drums, track 5 a bass and track 6 a lead.</li>
+<li><b>Tank</b>: six drum tracks synthesized from struck strings, metal and noise (kick, snare, hi-hat, metal, noise, impacts), through a spring-reverb tank.</li>
+</ul>
+<p>In SID and ZX, a scale and root note are drawn each time the Pocket starts, always a dark one: Phrygian, harmonic minor, Locrian, diminished and the like. Every melodic pattern is a 12-note motif in that scale: you choose which steps play, the notes stay as drawn. A ping-pong echo synced to the tempo takes the place of the spring.</p>
+<p>Each flavour keeps its own kits, patterns and sessions. Installing another flavour leaves the others' saved data on the Pocket, and it is there again when you switch back.</p>
 <h2 id="the-pads">The pads</h2>
 <div class="padmaps"><figure class="padmap"><svg viewBox="0 0 438 438" role="img" aria-label="Performance view" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="434" height="434" rx="34" fill="none" stroke="#5d636c" stroke-width="2"/><rect x="20" y="20" width="92" height="92" rx="8" fill="#40c8ff" fill-opacity="0.13" stroke="#40c8ff" stroke-width="1.6"/><text x="66.0" y="71.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Sound</text><rect x="122" y="20" width="92" height="92" rx="8" fill="#40c8ff" fill-opacity="0.13" stroke="#40c8ff" stroke-width="1.6"/><text x="168.0" y="71.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Length</text><rect x="224" y="20" width="92" height="92" rx="8" fill="#40c8ff" fill-opacity="0.13" stroke="#40c8ff" stroke-width="1.6"/><text x="270.0" y="71.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Division</text><rect x="326" y="20" width="92" height="92" rx="8" fill="#ff9500" fill-opacity="0.13" stroke="#ff9500" stroke-width="1.6"/><text x="372.0" y="71.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Shuffle</text><rect x="20" y="122" width="92" height="92" rx="8" fill="#40c8ff" fill-opacity="0.13" stroke="#40c8ff" stroke-width="1.6"/><text x="66.0" y="173.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Spring</text><rect x="122" y="122" width="92" height="92" rx="8" fill="#ff9500" fill-opacity="0.13" stroke="#ff9500" stroke-width="1.6"/><text x="168.0" y="173.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Gate</text><rect x="224" y="122" width="92" height="92" rx="8" fill="#ff9500" fill-opacity="0.13" stroke="#ff9500" stroke-width="1.6"/><text x="270.0" y="173.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Temp. mix</text><rect x="326" y="122" width="92" height="92" rx="8" fill="#ff9500" fill-opacity="0.13" stroke="#ff9500" stroke-width="1.6"/><text x="372.0" y="173.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Temp. kit</text><rect x="20" y="224" width="92" height="92" rx="8" fill="#30d158" fill-opacity="0.13" stroke="#30d158" stroke-width="1.6"/><text x="66.0" y="275.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Patterns</text><rect x="122" y="224" width="92" height="92" rx="8" fill="#30d158" fill-opacity="0.13" stroke="#30d158" stroke-width="1.6"/><text x="168.0" y="275.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Kits</text><rect x="224" y="224" width="92" height="92" rx="8" fill="#ffd60a" fill-opacity="0.13" stroke="#ffd60a" stroke-width="1.6"/><text x="270.0" y="275.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Mute</text><rect x="326" y="224" width="92" height="92" rx="8" fill="#ff3b30" fill-opacity="0.13" stroke="#ff3b30" stroke-width="1.6"/><text x="372.0" y="275.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Play</text><rect x="20" y="326" width="92" height="92" rx="8" fill="#bf5af2" fill-opacity="0.13" stroke="#bf5af2" stroke-width="1.6"/><text x="66.0" y="368.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Track 1</text><text x="66.0" y="386.0" text-anchor="middle" fill="#9aa0a6" font-family="Geist Mono, ui-monospace, monospace" font-size="13">(Track 4)</text><rect x="122" y="326" width="92" height="92" rx="8" fill="#bf5af2" fill-opacity="0.13" stroke="#bf5af2" stroke-width="1.6"/><text x="168.0" y="368.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Track 2</text><text x="168.0" y="386.0" text-anchor="middle" fill="#9aa0a6" font-family="Geist Mono, ui-monospace, monospace" font-size="13">(Track 5)</text><rect x="224" y="326" width="92" height="92" rx="8" fill="#bf5af2" fill-opacity="0.13" stroke="#bf5af2" stroke-width="1.6"/><text x="270.0" y="368.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Track 3</text><text x="270.0" y="386.0" text-anchor="middle" fill="#9aa0a6" font-family="Geist Mono, ui-monospace, monospace" font-size="13">(Track 6)</text><rect x="326" y="326" width="92" height="92" rx="8" fill="#f1f3f5" fill-opacity="0.13" stroke="#f1f3f5" stroke-width="1.6"/><text x="372.0" y="377.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Shift</text></svg><figcaption>Performance view</figcaption></figure><figure class="padmap"><svg viewBox="0 0 438 438" role="img" aria-label="Step view" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="434" height="434" rx="34" fill="none" stroke="#5d636c" stroke-width="2"/><rect x="20" y="20" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="66.0" y="71.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 1</text><rect x="122" y="20" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="168.0" y="71.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 2</text><rect x="224" y="20" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="270.0" y="71.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 3</text><rect x="326" y="20" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="372.0" y="71.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 4</text><rect x="20" y="122" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="66.0" y="173.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 5</text><rect x="122" y="122" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="168.0" y="173.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 6</text><rect x="224" y="122" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="270.0" y="173.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 7</text><rect x="326" y="122" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="372.0" y="173.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 8</text><rect x="20" y="224" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="66.0" y="275.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 9</text><rect x="122" y="224" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="168.0" y="275.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 10</text><rect x="224" y="224" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="270.0" y="275.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 11</text><rect x="326" y="224" width="92" height="92" rx="8" fill="#5d636c" fill-opacity="0.13" stroke="#5d636c" stroke-width="1.6"/><text x="372.0" y="275.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Step 12</text><rect x="20" y="326" width="92" height="92" rx="8" fill="#bf5af2" fill-opacity="0.13" stroke="#bf5af2" stroke-width="1.6"/><text x="66.0" y="368.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Track 1</text><text x="66.0" y="386.0" text-anchor="middle" fill="#9aa0a6" font-family="Geist Mono, ui-monospace, monospace" font-size="13">(Track 4)</text><rect x="122" y="326" width="92" height="92" rx="8" fill="#bf5af2" fill-opacity="0.13" stroke="#bf5af2" stroke-width="1.6"/><text x="168.0" y="368.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Track 2</text><text x="168.0" y="386.0" text-anchor="middle" fill="#9aa0a6" font-family="Geist Mono, ui-monospace, monospace" font-size="13">(Track 5)</text><rect x="224" y="326" width="92" height="92" rx="8" fill="#bf5af2" fill-opacity="0.13" stroke="#bf5af2" stroke-width="1.6"/><text x="270.0" y="368.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Track 3</text><text x="270.0" y="386.0" text-anchor="middle" fill="#9aa0a6" font-family="Geist Mono, ui-monospace, monospace" font-size="13">(Track 6)</text><rect x="326" y="326" width="92" height="92" rx="8" fill="#f1f3f5" fill-opacity="0.13" stroke="#f1f3f5" stroke-width="1.6"/><text x="372.0" y="377.0" text-anchor="middle" fill="#f1f3f5" font-family="Geist Mono, ui-monospace, monospace" font-size="13">Shift</text></svg><figcaption>Step view</figcaption></figure></div>
 <p class="legend"><span style="--c:#40c8ff">tap to draw</span><span style="--c:#ff9500">hold to play</span><span style="--c:#30d158">slots</span><span style="--c:#bf5af2">tracks (with Shift: 4–6)</span></p>
@@ -68,35 +79,49 @@
 <tr><td>Top row, 2nd</td><td>New length for the selected track</td><td>Step 2</td></tr>
 <tr><td>Top row, 3rd</td><td>New clock division for the selected track</td><td>Step 3</td></tr>
 <tr><td>Top row, 4th</td><td>Hold: shuffle with fills</td><td>Step 4</td></tr>
-<tr><td>Second row, 1st</td><td>New spring balance for the selected track</td><td>Step 5</td></tr>
+<tr><td>Second row, 1st</td><td>New spring balance (Tank) or echo send (SID, ZX) for the selected track</td><td>Step 5</td></tr>
 <tr><td>Second row, 2nd</td><td>Hold: rhythmic gate</td><td>Step 6</td></tr>
 <tr><td>Second row, 3rd</td><td>Hold: temporary mix (levels, pans, envelopes)</td><td>Step 7</td></tr>
 <tr><td>Second row, 4th</td><td>Hold: temporary kit</td><td>Step 8</td></tr>
 <tr><td>Third row, 1st</td><td>Pattern slots (Shift: session slots)</td><td>Step 9</td></tr>
 <tr><td>Third row, 2nd</td><td>Kit slots</td><td>Step 10</td></tr>
-<tr><td>Third row, 3rd</td><td>Mute</td><td>Step 11</td></tr>
+<tr><td>Third row, 3rd</td><td>Mute (with Shift in SID and ZX: pitch rows)</td><td>Step 11</td></tr>
 <tr><td>Third row, 4th</td><td>Play / stop</td><td>Step 12</td></tr>
 <tr><td>Bottom row, 1st–3rd</td><td>Select track 1–3 (Shift: 4–6); hold for the track mixer</td><td>Select track 1–3 (Shift: 4–6)</td></tr>
 <tr><td>Bottom row, 4th</td><td><b>Shift</b>; tap to switch views</td><td><b>Shift</b>; tap to switch views</td></tr>
 </table>
-<p>Each track has a colour: 1 kick red, 2 snare blue, 3 hi-hat yellow, 4 metal violet, 5 noise green, 6 impacts pink. The track pads glow in the colours of tracks 1–3, or 4–6 while Shift is held. The selected track's pad is brightest.</p>
+<p>Each track has a colour: 1 red, 2 blue, 3 yellow, 4 violet, 5 green, 6 pink. In Tank they are kick, snare, hi-hat, metal, noise and impacts; in SID and ZX kick, snare, hi-hat, percussion, bass and lead. The track pads glow in the colours of tracks 1–3, or 4–6 while Shift is held. The selected track's pad is brightest.</p>
 <h2 id="starting">Starting</h2>
-<p>Switch the Pocket on. It starts at 138 BPM with every pattern empty and a fresh kit. Play is dim red while stopped; tap it and it pulses green on every beat. Patterns, kits and sessions you saved are still there.</p>
+<p>Switch the Pocket on. It starts at 138 BPM with every pattern empty and a fresh kit, and in SID and ZX a new scale. Play is dim red while stopped; tap it and it pulses green on every beat. Patterns, kits and sessions you saved are still there.</p>
 <h2 id="step-view">Step view</h2>
 <p>Tap <b>Shift</b> (bottom-right) to open step view, and tap it again to go back. The top three rows are the selected track's 12 steps: tap a pad to switch its step on or off. A white pad shows the playhead. Steps past the track's length are dark.</p>
 <ul>
 <li><b>Shift + a step pad</b> ends the selected track's loop on that step. Steps past the end are kept, and play again when the loop gets longer.</li>
 <li>Hold <b>Shift</b> to see the loop: its steps in a dim track colour, the last one white.</li>
 <li>Select another track with the bottom row (Shift for tracks 4–6) and keep writing.</li>
+<li>Half-bright steps are generated variations: a late hit half a step after the step, or a step that plays only on some bars. Tap them like any other step.</li>
 </ul>
+<p><b>Hold the track pad</b> (with Shift for tracks 4–6) and the first seven pads become that track's generators. They pulse while the track pad is held:</p>
+<table>
+<tr><th>Pad</th><th>While the track pad is held</th></tr>
+<tr><td>Top row, 1st</td><td>A new phrase for this track, in the style of the last pattern drawn. In SID and ZX, on tracks 5 and 6: a new motif</td></tr>
+<tr><td>Top row, 2nd</td><td>New per-step pans</td></tr>
+<tr><td>Top row, 3rd</td><td>New per-step levels</td></tr>
+<tr><td>Top row, 4th</td><td>New per-step drive</td></tr>
+<tr><td>Second row, 1st</td><td>New per-step crush</td></tr>
+<tr><td>Second row, 2nd</td><td>New per-step reverb or echo sends</td></tr>
+<tr><td>Second row, 3rd</td><td>New per-step holds</td></tr>
+</table>
+<p>Each press draws the next set of values, step by step. Pans and levels stay within the track's own pan and level: the track sets the ceiling. Drive and crush are off on about a third of the steps. A hold freezes a hit after its attack and lets it ring out. Patterns and sessions save these per-step values.</p>
 <h2 id="sounds-lengths-and-divisions">Sounds, lengths and divisions</h2>
 <p>In performance view the top row's first three pads redraw the selected track:</p>
 <ul>
-<li><b>Sound</b> (1st): a new sound from the track's recipes, played once so you hear it. Each track cycles through its recipe bank in a shuffled order before repeating a family, and about a third of draws add a micro-edit: a ratchet, a rewind, a tape stop or a freeze.</li>
+<li><b>Sound</b> (1st): a new sound from the track's recipes, played once so you hear it. Each track cycles through its recipe bank in a shuffled order before repeating a family. In Tank, about a third of draws add a micro-edit: a ratchet, a rewind, a tape stop or a freeze.</li>
 <li><b>Length</b> (2nd): a new loop length from 1 to 12, never the one it had. The steps are scaled to the new length.</li>
 <li><b>Clock division</b> (3rd): a new step rate, never the one it had: 1/32, 1/16 triplet, 1/16, 1/8 triplet, 1/8, 1/4 triplet or 1/4.</li>
 </ul>
-<p>With <b>Shift</b>, the length and division pads redraw every track at once. That is the quickest way to polymeters.</p>
+<p>With <b>Shift</b>, the sound pad draws a whole new kit, and the length and division pads redraw every track at once. That is the quickest way to polymeters.</p>
+<p><b>Shift + the second row's 3rd pad</b> draws a whole new pattern for every track, in one of the generator's styles. In SID and ZX the bass and lead get new motifs with it. New material always lands on the beat, wherever the playhead is.</p>
 <h2 id="tempo">Tempo</h2>
 <p><b>Shift + Play</b> taps the tempo: two taps set it, later taps average the last three. A pause over two seconds starts a new count. Tempos run from 30 to 300 BPM. USB MIDI Start and Stop also start and stop the Pocket.</p>
 <h2 id="track-mixer">Track mixer</h2>
@@ -106,25 +131,33 @@
 <li><b>Second row: pan</b>: hard left, half left, half right, hard right. Press both middle pads together to centre it.</li>
 </ul>
 <p>Let go of the track pad to close the mixer. Kits save levels and pans.</p>
-<h2 id="spring-reverb">Spring reverb</h2>
-<p>The second row's first pad draws a new spring balance for the selected track, from all dry to all wet. <b>Shift +</b> that pad draws new spring settings for the whole kit: tank lengths, feedback, damping, dispersion and drive. The tank keeps ringing while it changes.</p>
+<h2 id="spring-reverb-and-echo">Spring reverb and echo</h2>
+<p>In Tank, the second row's first pad draws a new spring balance for the selected track, from all dry to all wet. <b>Shift +</b> that pad draws new spring settings for the whole kit: tank lengths, feedback, damping, dispersion and drive. The tank keeps ringing while it changes.</p>
+<p>In SID and ZX the same pads draw a new echo send for the selected track, and with Shift new echo settings: delay time in sixteenths, feedback and darkening. The echo is synced to the tempo and bounces between left and right: a track panned to one side sends its first repeat to the other.</p>
 <h2 id="performance-pads">Performance pads</h2>
 <p>These act only while held. Let go and everything returns as it was.</p>
 <ul>
 <li><b>Shuffle with fills</b> (top row, 4th): the tracks trade material in new groupings of two, three and four steps every bar, and most bars end in a fill: a build, a cascade around the kit, a unison hit or a break, then a landing on the next downbeat. Every hold draws a new sequence. While it is held, every track also gets a temporary envelope: some cut short, some sustained.</li>
 <li><b>Gate</b> (second row, 2nd): the tracks are muted and opened in rhythm, a sixteenth, an eighth or a beat at a time. Each hold draws a new feel. Your own mutes stay as they are.</li>
 <li><b>Temporary mix</b> (second row, 3rd): new levels and pans for every track: one or two drop out, one pushes forward, and the pans spread wide. With it come new envelopes.</li>
-<li><b>Temporary kit</b> (second row, 4th): every track plays a treated version of its sound, one flavour for the whole kit: warm, tight, dark, bright, driven or sampler. The next kit is prepared after each release.</li>
+<li><b>Temporary kit</b> (second row, 4th): in Tank, every track plays a treated version of its sound, one treatment for the whole kit: warm, tight, dark, bright, driven or sampler; the next kit is prepared after each release. In SID and ZX, every track plays another sound from its recipes, drawn anew with each hold.</li>
 </ul>
 <p>Hold several at once: they combine.</p>
 <h2 id="mute">Mute</h2>
 <p>The third row's third pad opens mute mode. <b>Tap</b> it to latch mute mode, tap again to leave; or <b>hold</b> it to mute only while held. In mute mode the track pads mute and unmute tracks 1–3, or 4–6 with Shift. A muted track stays muted after you leave mute mode and glows dim white in every view. Mutes silence the hits but keep the patterns running.</p>
+<h2 id="pitch-rows-sid-and-zx">Pitch rows (SID and ZX)</h2>
+<p>Hold <b>Shift and Mute</b> together in performance view. The top two rows become pitch rows, and the two middle pads of each are lit for the pitch as drawn:</p>
+<ul>
+<li><b>Top row: octave</b> of the selected track, for the bass and lead (tracks 5 and 6). Pads 1 to 4 are two octaves down, one down, one up and two up. The row stays dark on a drum track.</li>
+<li><b>Second row: transpose</b> the whole composition, whichever track is selected: two semitones down, one down, one up, two up. The scale and the motifs keep their shape.</li>
+</ul>
+<p>Press both middle pads together, or hold one and tap the other, to go back to the pitch as drawn. Sessions save both rows.</p>
 <h2 id="kits-patterns-and-sessions">Kits, patterns and sessions</h2>
-<p>The Pocket keeps 8 sessions, each with its own 8 patterns, and 8 kits, through power cycles and firmware updates.</p>
+<p>The Pocket keeps 8 sessions, each with its own 8 patterns, and 8 kits, through power cycles and firmware updates. Each flavour has slots of its own.</p>
 <ul>
 <li>A <b>session</b> holds a kit, the beat playing, the tempo, the mutes, the selected track and its own 8 pattern slots.</li>
-<li>A <b>pattern</b> holds each track's steps, length and clock division. The pattern slots always belong to the session you are in: load another session and you see its patterns. Saving a session in another slot takes its patterns along.</li>
-<li>A <b>kit</b> holds each track's sound, spring balance, level and pan, and the spring settings. The kit slots are shared by every session, to reuse a kit in a new one.</li>
+<li>A <b>pattern</b> holds each track's steps, length, clock division and per-step values. The pattern slots always belong to the session you are in: load another session and you see its patterns. Saving a session in another slot takes its patterns along.</li>
+<li>A <b>kit</b> holds each track's sound, spring balance or echo send, level and pan, and the spring or echo settings. In SID and ZX it also holds the scale and the motifs. The kit slots are shared by every session, to reuse a kit in a new one.</li>
 </ul>
 <p>The Pocket starts in the session you used last.</p>
 <p>Tap the third row's <b>2nd</b> pad for kit slots (cyan), its <b>1st</b> pad for pattern slots (lime), and <b>Shift +</b> its 1st pad for session slots (violet). The top two rows become slots 1–8. <b>Hold</b> a slot for about half a second to save to it: it flashes white. <b>Tap</b> a slot to load it. Empty slots are faint, saved ones dim, the last one used bright. Tap the same pad again to close the slots. The beat keeps playing while you save and load: a pattern takes effect at once, a kit swaps each sound as soon as it is ready.</p>
@@ -151,6 +184,6 @@
     </footer>
   </div>
 </div>
-<script src="js/menu.js?v=a02a3ab474"></script>
+<script src="js/menu.js?v=f775860986"></script>
 </body>
 </html>

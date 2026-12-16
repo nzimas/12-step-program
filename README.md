@@ -7,8 +7,9 @@
 
 # 12-Step Program
 
-**Alternative firmware for the M-VAVE SMC-PAD Pocket: a six-track drum machine with its own synthesized sounds, 12
-steps per track, polymeters, and performance pads that reshuffle, gate and remix the beat while you hold them.**
+**Alternative firmware for the M-VAVE SMC-PAD Pocket: a six-track groovebox with its own synthesized sounds, in three
+flavours (the Commodore 64's SID chip, the ZX Spectrum's AY chip, and a spring-reverb drum machine), 12 steps per
+track, polymeters, and performance pads that reshuffle, gate and remix the beat while you hold them.**
 
 Website and browser installer: <https://nzimas.github.io/12-step-program/>
 
@@ -23,13 +24,18 @@ Website and browser installer: <https://nzimas.github.io/12-step-program/>
 The SMC-PAD Pocket is a tiny pad controller with 16 pads. 12-Step Program turns it into a self-contained drum
 machine that makes its own sound, over Bluetooth to a speaker or headphones and over USB to a computer.
 
-- **6 tracks**: kick, snare, hi-hat, struck metal, industrial noise and mechanical impacts, each synthesized on the
-  Pocket. A tap draws a new sound from the track's bank of recipes, never the same twice.
+- **Three flavours**: SID, ZX and Tank, each a firmware of its own with its own sound engine and its own saved
+  kits, patterns and sessions. See [Flavours](#flavours).
+- **6 tracks**, each synthesized on the Pocket. A tap draws a new sound from the track's bank of recipes, never the
+  same twice. In SID and ZX, tracks 5 and 6 are a bass and a lead playing dark melodies.
 - **12 steps per track**, each track with its own length (1 to 12 steps) and clock division, so loops of different
   lengths cycle against each other.
 - **Performance pads**, held to play: a shuffle with drum fills, a rhythmic gate, a temporary mix with new levels,
   pans and envelopes, and a temporary kit with treated sounds. Let go and the beat comes back as it was.
-- **A spring reverb** on every track, from dry to drenched, and a master stage that keeps the mix loud and clean.
+- **Generators**: a new pattern for every track, or a new phrase for one, in one of several styles, plus per-step
+  pans, levels, drive, crush, sends and holds.
+- **A spring reverb** (Tank) or **a ping-pong echo** (SID, ZX) on every track, and a master stage that keeps the
+  mix loud and clean.
 - **8 sessions of 8 patterns each, and 8 kits**, saved on the Pocket.
 - **Bluetooth audio** to a speaker or headphones: it pairs by itself.
 - **USB audio** with 8 channels (the stereo mix and each track on its own), and USB MIDI.
@@ -38,9 +44,28 @@ machine that makes its own sound, over Bluetooth to a speaker or headphones and 
 
 Open <https://nzimas.github.io/12-step-program/install.html> in desktop Chrome, Edge or Opera, connect the Pocket
 with a USB cable that carries data, and follow the steps. From M-VAVE's firmware it takes about a minute and one
-power cycle. The same page updates a Pocket that already runs 12-Step Program.
+power cycle. The same page updates a Pocket that already runs 12-Step Program, and switches it to another flavour.
 
 # Manual
+
+## Flavours
+
+12-Step Program comes in three flavours. Each is a firmware of its own: only one fits on the Pocket at a time, and
+the installer asks which one you want.
+
+- **SID**: the Commodore 64's sound chip. Tracks 1 to 4 are drums (kick, snare, hi-hat, percussion) made from
+  filtered pulse waves, noise, hard sync and ring modulation; track 5 is a bass and track 6 a lead.
+- **ZX**: the ZX Spectrum's AY sound chip and its beeper. Tracks 1 to 4 are drums, track 5 a bass and track 6 a
+  lead.
+- **Tank**: six drum tracks synthesized from struck strings, metal and noise (kick, snare, hi-hat, metal, noise,
+  impacts), through a spring-reverb tank.
+
+In SID and ZX, a scale and root note are drawn each time the Pocket starts, always a dark one: Phrygian, harmonic
+minor, Locrian, diminished and the like. Every melodic pattern is a 12-note motif in that scale: you choose which
+steps play, the notes stay as drawn. A ping-pong echo synced to the tempo takes the place of the spring.
+
+Each flavour keeps its own kits, patterns and sessions. Installing another flavour leaves the others' saved data on
+the Pocket, and it is there again when you switch back.
 
 ## The pads
 
@@ -53,24 +78,26 @@ The Pocket's 16 pads form a 4 x 4 grid. 12-Step Program has two views: **perform
 | Top row, 2nd | New length for the selected track | Step 2 |
 | Top row, 3rd | New clock division for the selected track | Step 3 |
 | Top row, 4th | Hold: shuffle with fills | Step 4 |
-| Second row, 1st | New spring balance for the selected track | Step 5 |
+| Second row, 1st | New spring balance (Tank) or echo send (SID, ZX) for the selected track | Step 5 |
 | Second row, 2nd | Hold: rhythmic gate | Step 6 |
 | Second row, 3rd | Hold: temporary mix (levels, pans, envelopes) | Step 7 |
 | Second row, 4th | Hold: temporary kit | Step 8 |
 | Third row, 1st | Pattern slots (Shift: session slots) | Step 9 |
 | Third row, 2nd | Kit slots | Step 10 |
-| Third row, 3rd | Mute | Step 11 |
+| Third row, 3rd | Mute (with Shift in SID and ZX: pitch rows) | Step 11 |
 | Third row, 4th | Play / stop | Step 12 |
 | Bottom row, 1st–3rd | Select track 1–3 (Shift: 4–6); hold for the track mixer | Select track 1–3 (Shift: 4–6) |
 | Bottom row, 4th | **Shift**; tap to switch views | **Shift**; tap to switch views |
 
-Each track has a colour: 1 kick red, 2 snare blue, 3 hi-hat yellow, 4 metal violet, 5 noise green, 6 impacts pink.
+Each track has a colour: 1 red, 2 blue, 3 yellow, 4 violet, 5 green, 6 pink. In Tank they are kick, snare, hi-hat,
+metal, noise and impacts; in SID and ZX kick, snare, hi-hat, percussion, bass and lead.
 The track pads glow in the colours of tracks 1–3, or 4–6 while Shift is held. The selected track's pad is brightest.
 
 ## Starting
 
-Switch the Pocket on. It starts at 138 BPM with every pattern empty and a fresh kit. Play is dim red while
-stopped; tap it and it pulses green on every beat. Patterns, kits and sessions you saved are still there.
+Switch the Pocket on. It starts at 138 BPM with every pattern empty and a fresh kit, and in SID and ZX a new scale.
+Play is dim red while stopped; tap it and it pulses green on every beat. Patterns, kits and sessions you saved are
+still there.
 
 ## Step view
 
@@ -82,19 +109,43 @@ length are dark.
   when the loop gets longer.
 - Hold **Shift** to see the loop: its steps in a dim track colour, the last one white.
 - Select another track with the bottom row (Shift for tracks 4–6) and keep writing.
+- Half-bright steps are generated variations: a late hit half a step after the step, or a step that plays only on
+  some bars. Tap them like any other step.
+
+**Hold the track pad** (with Shift for tracks 4–6) and the first seven pads become that track's generators. They
+pulse while the track pad is held:
+
+| Pad | While the track pad is held |
+|---|---|
+| Top row, 1st | A new phrase for this track, in the style of the last pattern drawn. In SID and ZX, on tracks 5 and 6: a new motif |
+| Top row, 2nd | New per-step pans |
+| Top row, 3rd | New per-step levels |
+| Top row, 4th | New per-step drive |
+| Second row, 1st | New per-step crush |
+| Second row, 2nd | New per-step reverb or echo sends |
+| Second row, 3rd | New per-step holds |
+
+Each press draws the next set of values, step by step. Pans and levels stay within the track's own pan and level:
+the track sets the ceiling. Drive and crush are off on about a third of the steps. A hold freezes a hit after its
+attack and lets it ring out. Patterns and sessions save these per-step values.
 
 ## Sounds, lengths and divisions
 
 In performance view the top row's first three pads redraw the selected track:
 
 - **Sound** (1st): a new sound from the track's recipes, played once so you hear it. Each track cycles through its
-  recipe bank in a shuffled order before repeating a family, and about a third of draws add a micro-edit: a ratchet,
-  a rewind, a tape stop or a freeze.
+  recipe bank in a shuffled order before repeating a family. In Tank, about a third of draws add a micro-edit: a
+  ratchet, a rewind, a tape stop or a freeze.
 - **Length** (2nd): a new loop length from 1 to 12, never the one it had. The steps are scaled to the new length.
 - **Clock division** (3rd): a new step rate, never the one it had: 1/32, 1/16 triplet, 1/16, 1/8 triplet, 1/8,
   1/4 triplet or 1/4.
 
-With **Shift**, the length and division pads redraw every track at once. That is the quickest way to polymeters.
+With **Shift**, the sound pad draws a whole new kit, and the length and division pads redraw every track at once.
+That is the quickest way to polymeters.
+
+**Shift + the second row's 3rd pad** draws a whole new pattern for every track, in one of the generator's styles.
+In SID and ZX the bass and lead get new motifs with it. New material always lands on the beat, wherever the
+playhead is.
 
 ## Tempo
 
@@ -110,11 +161,15 @@ Hold a track pad in performance view (with Shift for tracks 4–6). After a mome
 
 Let go of the track pad to close the mixer. Kits save levels and pans.
 
-## Spring reverb
+## Spring reverb and echo
 
-The second row's first pad draws a new spring balance for the selected track, from all dry to all wet. **Shift +**
-that pad draws new spring settings for the whole kit: tank lengths, feedback, damping, dispersion and drive. The
-tank keeps ringing while it changes.
+In Tank, the second row's first pad draws a new spring balance for the selected track, from all dry to all wet.
+**Shift +** that pad draws new spring settings for the whole kit: tank lengths, feedback, damping, dispersion and
+drive. The tank keeps ringing while it changes.
+
+In SID and ZX the same pads draw a new echo send for the selected track, and with Shift new echo settings: delay
+time in sixteenths, feedback and darkening. The echo is synced to the tempo and bounces between left and right: a
+track panned to one side sends its first repeat to the other.
 
 ## Performance pads
 
@@ -128,8 +183,9 @@ These act only while held. Let go and everything returns as it was.
   Each hold draws a new feel. Your own mutes stay as they are.
 - **Temporary mix** (second row, 3rd): new levels and pans for every track: one or two drop out, one pushes forward,
   and the pans spread wide. With it come new envelopes.
-- **Temporary kit** (second row, 4th): every track plays a treated version of its sound, one flavour for the whole
-  kit: warm, tight, dark, bright, driven or sampler. The next kit is prepared after each release.
+- **Temporary kit** (second row, 4th): in Tank, every track plays a treated version of its sound, one treatment for
+  the whole kit: warm, tight, dark, bright, driven or sampler; the next kit is prepared after each release. In SID
+  and ZX, every track plays another sound from its recipes, drawn anew with each hold.
 
 Hold several at once: they combine.
 
@@ -140,15 +196,30 @@ mute only while held. In mute mode the track pads mute and unmute tracks 1–3, 
 stays muted after you leave mute mode and glows dim white in every view. Mutes silence the hits but keep the
 patterns running.
 
+## Pitch rows (SID and ZX)
+
+Hold **Shift and Mute** together in performance view. The top two rows become pitch rows, and the two middle pads
+of each are lit for the pitch as drawn:
+
+- **Top row: octave** of the selected track, for the bass and lead (tracks 5 and 6). Pads 1 to 4 are two octaves
+  down, one down, one up and two up. The row stays dark on a drum track.
+- **Second row: transpose** the whole composition, whichever track is selected: two semitones down, one down, one
+  up, two up. The scale and the motifs keep their shape.
+
+Press both middle pads together, or hold one and tap the other, to go back to the pitch as drawn. Sessions save
+both rows.
+
 ## Kits, patterns and sessions
 
 The Pocket keeps 8 sessions, each with its own 8 patterns, and 8 kits, through power cycles and firmware updates.
+Each flavour has slots of its own.
 
 - A **session** holds a kit, the beat playing, the tempo, the mutes, the selected track and its own 8 pattern slots.
-- A **pattern** holds each track's steps, length and clock division. The pattern slots always belong to the
+- A **pattern** holds each track's steps, length, clock division and per-step values. The pattern slots always belong to the
   session you are in: load another session and you see its patterns. Saving a session in another slot takes its
   patterns along.
-- A **kit** holds each track's sound, spring balance, level and pan, and the spring settings. The kit slots are
+- A **kit** holds each track's sound, spring balance or echo send, level and pan, and the spring or echo settings.
+  In SID and ZX it also holds the scale and the motifs. The kit slots are
   shared by every session, to reuse a kit in a new one.
 
 The Pocket starts in the session you used last.
@@ -191,15 +262,18 @@ A first beat, step by step, in about five minutes. A step is a sixteenth note, s
 7. **Listen.** Tap **Shift** to go back to performance view.
 8. **Find the sounds.** Select the snare and tap the **Sound** pad (top row, 1st) until you like it. Do the same
    for the kick and the hi-hat.
-9. **A polymeter.** Hold **Shift** and tap the bottom row's **1st** pad: track 4, the metal. Tap **Shift** for step
+9. **A polymeter.** Hold **Shift** and tap the bottom row's **1st** pad: track 4 (metal in Tank, percussion in SID and ZX). Tap **Shift** for step
    view and switch on steps **1, 4, 7** and **10**. Leave its loop at 12: it plays three against the beat's two and
    lines up again every 24 steps. Tap **Shift** to go back.
-10. **Wet it.** With the metal selected, tap the spring pad (second row, 1st) until it rings out.
+10. **Wet it.** With track 4 selected, tap the spring or echo pad (second row, 1st) until it rings out.
 11. **Balance.** Hold the kick's track pad and tap the top row's **3rd** pad: the kick drops to 75%. Let go.
 12. **Play it.** Hold the **shuffle** pad (top row, 4th) for a few bars, then let go. Hold the **gate** pad (second
     row, 2nd). Try the **temporary kit** (second row, 4th) and the **temporary mix** (second row, 3rd). Combine
     them.
-13. **Save it.** Hold **Shift** and tap the third row's **1st** pad: the session slots light violet. Hold slot
+13. **A melody** (SID and ZX). Tap **Shift** for step view, then hold **Shift** and the bottom row's **3rd** pad:
+    track 6, the lead. Keep holding them and tap the top row's **1st** pad: a new motif in the scale drawn at start.
+    Let go, and switch steps off and on to shape it. Tap **Shift** to go back.
+14. **Save it.** Hold **Shift** and tap the third row's **1st** pad: the session slots light violet. Hold slot
     **1** (top row, 1st) until it flashes white. Tap Shift + that pad again to close. The beat, its kit and its
     tempo are saved.
 
@@ -229,7 +303,10 @@ SMCPAD_DRUM_USB=1 SMCPAD_DRUM_BT=1 SMCPAD_DRUM_BT_FULL_STACK=1 \
 SMCPAD_REPO=/path/to/open-smc-pad-pocket SMCPAD_DRUM_BT=1 ./build-pocket-drums.sh
 ```
 
-The image is `pocket-drums/build/bluetooth/pocket-drums.bin`. `./flash-pocket-drums.sh` writes it to a Pocket that
+That builds Tank. `POCKET_DRUM_ENGINE=sid` or `POCKET_DRUM_ENGINE=zx` before `./build-pocket-drums.sh` builds SID or
+ZX instead; each flavour counts its own builds (`pocket-drums/build-number`, `build-number-zx`, `build-number-sid`).
+The image is `pocket-drums/build/bluetooth/pocket-drums.bin`, or under `build/sid/bluetooth/` and
+`build/zx/bluetooth/`. `./flash-pocket-drums.sh` writes it to a Pocket that
 runs 12-Step Program or the open bootloader, over DFU (it needs `dfu-util`). Without `SMCPAD_DRUM_BT` the build is
 USB only. `pocket-drums/NOTES.md` has the engineering notes: the sound engine, the master stage, the Bluetooth and
 USB details, and the console commands.

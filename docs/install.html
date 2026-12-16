@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;600&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=a02a3ab474">
-<script src="js/smcpad.js?v=9a8aa02db4"></script>
-<script type="module" src="js/install.js?v=9a8aa02db4"></script>
+<link rel="stylesheet" href="css/site.css?v=f775860986">
+<script src="js/smcpad.js?v=71395f1104"></script>
+<script type="module" src="js/install.js?v=71395f1104"></script>
 </head>
 <body>
 <div class="layout">
@@ -54,7 +54,29 @@
 
 <ol class="wizard" aria-live="polite">
   <li class="wstep" id="s1">
-    <h2><span class="num">1</span><span class="title">Connect</span><span class="sum"></span></h2>
+    <h2><span class="num">1</span><span class="title">Choose</span><span class="sum"></span></h2>
+    <div class="wbody">
+      <p>Three flavours, each a firmware of its own. Only one fits on the Pocket at a time: install another later to
+        switch.</p>
+      <div class="flavours" role="radiogroup" aria-label="Flavour">
+        <label class="flavour"><input type="radio" name="flavour" value="sid" checked>
+          <span><b>SID</b> The Commodore 64's SID chip: drums from filtered pulse waves, noise, sync and ring
+            modulation, then a bass and a lead playing dark 12-note motifs in a scale drawn at every start.</span></label>
+        <label class="flavour"><input type="radio" name="flavour" value="zx">
+          <span><b>ZX</b> The ZX Spectrum's AY sound chip and beeper: four drum tracks, then a bass and a lead playing
+            dark 12-note motifs in a scale drawn at every start.</span></label>
+        <label class="flavour"><input type="radio" name="flavour" value="tank">
+          <span><b>Tank</b> Six drum tracks synthesized from struck strings, metal and noise, through a spring-reverb
+            tank.</span></label>
+      </div>
+      <p class="hint">Each flavour keeps its own kits, patterns and sessions. Switching leaves the others' on the
+        Pocket, there again when you switch back.</p>
+      <button class="btn primary" id="choose">Next</button>
+      <p class="msg"></p>
+    </div>
+  </li>
+  <li class="wstep" id="s2">
+    <h2><span class="num">2</span><span class="title">Connect</span><span class="sum"></span></h2>
     <div class="wbody">
       <p>Plug the Pocket in and switch it on. Close other MIDI apps.</p>
       <label class="check"><input type="checkbox" id="agree"><span>I accept the risk.</span></label>
@@ -62,8 +84,8 @@
       <p class="msg"></p>
     </div>
   </li>
-  <li class="wstep" id="s2">
-    <h2><span class="num">2</span><span class="title">Prepare</span><span class="sum"></span></h2>
+  <li class="wstep" id="s3">
+    <h2><span class="num">3</span><span class="title">Prepare</span><span class="sum"></span></h2>
     <div class="wbody">
       <p class="what"></p>
       <button class="btn primary" id="prepare">Start</button>
@@ -71,8 +93,8 @@
       <p class="msg"></p>
     </div>
   </li>
-  <li class="wstep" id="s3">
-    <h2><span class="num">3</span><span class="title">Restart</span><span class="sum"></span></h2>
+  <li class="wstep" id="s4">
+    <h2><span class="num">4</span><span class="title">Restart</span><span class="sum"></span></h2>
     <div class="wbody">
       <ol class="replug">
         <li>Switch the Pocket <b>off</b>.</li>
@@ -84,8 +106,8 @@
       <p class="msg"></p>
     </div>
   </li>
-  <li class="wstep" id="s4">
-    <h2><span class="num">4</span><span class="title">Install</span><span class="sum"></span></h2>
+  <li class="wstep" id="s5">
+    <h2><span class="num">5</span><span class="title">Install</span><span class="sum"></span></h2>
     <div class="wbody">
       <button class="btn primary" id="write">Install</button>
       <p class="hint">Pick <b>SMC-PAD bootloader</b> in the list.</p>
@@ -93,10 +115,10 @@
       <p class="msg"></p>
     </div>
   </li>
-  <li class="wstep" id="s5">
+  <li class="wstep" id="s6">
     <h2><span class="num">✓</span><span class="title">Done</span><span class="sum"></span></h2>
     <div class="wbody">
-      <p>Your Pocket runs 12-Step Program.</p>
+      <p>Your Pocket runs <span id="flavour-done">12-Step Program</span>.</p>
       <div class="cta">
         <a class="btn primary" href="tutorial.html">Make a beat</a>
         <a class="btn" href="manual.html">Manual</a>
@@ -108,7 +130,7 @@
 <p class="note" id="fw"></p>
 
 <h2>If it stops</h2>
-<p>Reload this page and start again. Before step 3, M-VAVE's firmware still starts as before. After step 3, the
+<p>Reload this page and start again. Before step 4, M-VAVE's firmware still starts as before. After step 4, the
   Pocket waits with dark pads until the install is finished; Find my Pocket picks it up there.</p>
 
 <script src="js/donate-nudge.js" defer data-for="#connect" data-name="12-Step Program"></script>
@@ -127,6 +149,6 @@
     </footer>
   </div>
 </div>
-<script src="js/menu.js?v=a02a3ab474"></script>
+<script src="js/menu.js?v=f775860986"></script>
 </body>
 </html>

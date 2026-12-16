@@ -14,11 +14,13 @@ enum {
 };
 enum { Kick, Snare, Hat, Plate, Circuit, Impact };
 // Extra voice families on the shared resonator core, and their flavors.
-enum { VoiceClassic, VoiceModal, VoiceParticle, VoiceBounce, VoiceFormant };
+enum { VoiceClassic, VoiceModal, VoiceParticle, VoiceBounce, VoiceFormant, VoiceDigital };
 enum {
     FlavorMembrane, FlavorBar, FlavorBell, FlavorStiff, FlavorCluster, FlavorWood,
     FlavorHatCluster, FlavorBoing, FlavorDense, FlavorBright, FlavorWires, FlavorBall,
     FlavorRoll, FlavorZipper, FlavorSub, FlavorConsonant, FlavorVoiced,
+    FlavorFM, FlavorRing, FlavorAlias, FlavorStatic,
+    FlavorPulse, FlavorWave, FlavorSizzle,
 };
 
 #if POCKET_DIGITAL_DRIVE
@@ -264,20 +266,40 @@ typedef struct {
 
 // Extra recipes after each track's classic bank. Each draw redraws all of
 // a family's parameters, so one entry covers a wide range of tones.
-static const ExtraVoice kickExtras[] = {{VoiceModal, FlavorBoing}, {VoiceBounce, FlavorSub}};
+// Digital voices come last: two-operator FM with feedback, ring-modulated
+// square and saw pairs, aliasing saw clusters into a folder, and pitched
+// static; from build 26, chip pulses with metallic noise, random 4-bit
+// waveforms, and sample-and-hold sizzle. Appended, so saved kits keep their
+// recipe numbers.
+static const ExtraVoice kickExtras[] = {
+    {VoiceModal, FlavorBoing}, {VoiceBounce, FlavorSub}, {VoiceDigital, FlavorFM}, {VoiceDigital, FlavorAlias},
+    {VoiceDigital, FlavorPulse}, {VoiceDigital, FlavorWave},
+};
 static const ExtraVoice snareExtras[] = {
     {VoiceFormant, FlavorConsonant}, {VoiceModal, FlavorMembrane},
     {VoiceParticle, FlavorWires}, {VoiceBounce, FlavorRoll},
+    {VoiceDigital, FlavorFM}, {VoiceDigital, FlavorRing}, {VoiceDigital, FlavorStatic},
+    {VoiceDigital, FlavorPulse}, {VoiceDigital, FlavorWave}, {VoiceDigital, FlavorSizzle},
 };
-static const ExtraVoice hatExtras[] = {{VoiceModal, FlavorHatCluster}, {VoiceParticle, FlavorBright}};
+static const ExtraVoice hatExtras[] = {
+    {VoiceModal, FlavorHatCluster}, {VoiceParticle, FlavorBright},
+    {VoiceDigital, FlavorFM}, {VoiceDigital, FlavorRing}, {VoiceDigital, FlavorStatic},
+    {VoiceDigital, FlavorPulse}, {VoiceDigital, FlavorWave}, {VoiceDigital, FlavorSizzle},
+};
 static const ExtraVoice plateExtras[] = {
     {VoiceModal, FlavorBar}, {VoiceModal, FlavorBell}, {VoiceModal, FlavorStiff}, {VoiceModal, FlavorCluster},
+    {VoiceDigital, FlavorFM}, {VoiceDigital, FlavorRing},
+    {VoiceDigital, FlavorPulse}, {VoiceDigital, FlavorWave}, {VoiceDigital, FlavorSizzle},
 };
 static const ExtraVoice circuitExtras[] = {
     {VoiceParticle, FlavorDense}, {VoiceFormant, FlavorVoiced}, {VoiceBounce, FlavorZipper},
+    {VoiceDigital, FlavorFM}, {VoiceDigital, FlavorStatic}, {VoiceDigital, FlavorAlias},
+    {VoiceDigital, FlavorPulse}, {VoiceDigital, FlavorWave}, {VoiceDigital, FlavorSizzle},
 };
 static const ExtraVoice impactExtras[] = {
     {VoiceBounce, FlavorBall}, {VoiceModal, FlavorWood}, {VoiceFormant, FlavorConsonant},
+    {VoiceDigital, FlavorFM}, {VoiceDigital, FlavorAlias},
+    {VoiceDigital, FlavorPulse}, {VoiceDigital, FlavorWave}, {VoiceDigital, FlavorSizzle},
 };
 static const ExtraVoice *const extraVoices[Tracks] = {
     kickExtras, snareExtras, hatExtras, plateExtras, circuitExtras, impactExtras,
@@ -285,9 +307,13 @@ static const ExtraVoice *const extraVoices[Tracks] = {
 /* Level trims, Q8, for voices that came out louder or quieter when they
  * moved to 24 kHz: noise-excited resonators gain about 3 dB at twice the rate.
  * Measured against the 12 kHz versions over several seeds. */
-static const uint16_t extraTrims[Tracks][4] = {
-    {256, 256}, {191, 188, 126, 256}, {256, 256}, {203, 205, 221, 235},
-    {147, 253, 256}, {227, 184, 156},
+/* The digital voices are trimmed to their track's median classic level, by
+ * the loudest 50 ms, over four seeds each. */
+static const uint16_t extraTrims[Tracks][10] = {
+    {256, 256, 256, 256, 256, 256}, {191, 188, 126, 256, 194, 192, 256, 256, 256, 194},
+    {256, 256, 167, 256, 171, 333, 362, 230},
+    {203, 205, 221, 235, 122, 181, 156, 215, 156}, {147, 253, 256, 405, 413, 424, 271, 405, 297},
+    {227, 184, 156, 147, 199, 156, 271, 196},
 };
 static const uint16_t impactTrims[] = {256, 256, 256, 331, 418, 323};
 
@@ -433,6 +459,18 @@ typedef struct {
     uint16_t glideFrames, pulseDrop;
 } Resonator;
 
+/* The digital voices. Phases are full-turn Q32; levels Q12 unless noted. */
+typedef struct {
+    uint32_t phase[6], step[6];
+    int32_t amp, index, indexFloor, feedback, previous, previous2;
+    int32_t drop, sub, subAmp, noiseAmp;
+    int32_t wander, wanderDepth, held, low, band, highLow, drive;
+    int32_t svfF, svfQ, toneMix, noiseMix;
+    uint16_t ampLoss, indexLoss, dropLoss, subLoss, noiseLoss;
+    uint16_t clockFrames, clockCount, burstGap, burstCount;
+    uint8_t flavor, xorPairs, highPass, burstsLeft, wanderShift;
+} DigitalVoice;
+
 /* Micro-edits: a drawn sound can be played back as a ratchet roll, a
  * rewind, a tape stop or a frozen grain. They are drawn with the sound and
  * applied at playback, so the stored clip stays as it was rendered. */
@@ -451,9 +489,29 @@ typedef struct {
     uint8_t phase, repeat;
 } EditState;
 
+/* Digital stage, drawn per sound: a sample-and-hold clock that can jitter,
+ * bit reduction that coarsens as the hit decays (its tail breaks into steps,
+ * then silence), and bit mangling (the magnitude XORed with itself shifted).
+ * The kick keeps its low end out of it. Every step maps silence to silence. */
+typedef struct {
+    int32_t held, follow, low, bias, zero;
+    uint32_t phase, step, rng;
+    uint16_t jitter, driveQ4, makeupQ8;
+    uint8_t on, bits, crumble, mangle, mangleWet, wet, keepLow;
+    /* Time treatment: a hard gate, a stepped decay, or a stutter or a
+     * reversal of the attack, replayed from a grain of the first frames. */
+    uint8_t timeMode, steps, repeats, grainPhase;
+    uint16_t holdFrames, stepFrames, ramp, gainQ12;
+    uint16_t grainLength, grainFill, grainPos, repeatLength;
+} DigitalStage;
+enum { TimePlain, TimeGate, TimeSteps, TimeStutter, TimeReverse };
+enum { GrainFrames = 256, GateRamp = 24 };
+static int16_t grainBuffer[GrainFrames];
+
 typedef struct {
     Tone tone[6];
     MetalVoice metal;
+    DigitalStage digit;
 #if POCKET_DIGITAL_DRIVE
     DigitalDrive digital;
 #endif
@@ -471,11 +529,22 @@ typedef struct {
     union {
         int16_t delay[DelayFrames]; /* circuit and impact recipes */
         Resonator res;              /* extra voice families */
+        DigitalVoice dv;            /* digital voice families */
     };
     uint16_t frame, envLoss, shiftRegister, eventA, eventB;
     uint16_t stored;            /* clip frames written */
+    uint16_t outFrame;          /* frames handed to the clip, grain repeats included */
     uint16_t trimQ8;            /* output level of this build */
     int16_t decimA, decimB;     /* last two 24 kHz samples, for the 12 kHz tail */
+    /* Widening (sounds drawn from build 26 on): the recipe played at another
+     * speed, like tape, then coloured by a resonant filter. */
+    uint16_t speedQ12, speedPhase;
+    int16_t speedPrev, speedNext;
+    int32_t tintLow, tintBand;
+    int16_t tintF, tintDamp, tintBoost;
+    uint8_t tintMode;
+    uint16_t cutHold, cutLoss;  /* frames before the cut, Q16 loss per frame */
+    int32_t cutGain;            /* Q16 */
     uint8_t rate, colour, variant, voice;
     bool couple;
     ClipEdit edit;
@@ -485,6 +554,8 @@ typedef struct {
     int32_t collision;
 #endif
 } Generator;
+static void drawDigital(Generator *g, unsigned track, unsigned recipe, uint32_t seed);
+static void drawWidening(Generator *g, unsigned track, uint32_t seed);
 
 static inline unsigned clipLength(const Clip *clip)
 {
@@ -670,6 +741,49 @@ static uint32_t allRecipes(unsigned track)
     return UINT32_MAX >> (32 - recipeTotal(track));
 }
 
+/* Recipes new draws leave out: the boing kick, the vowel-gliding formant
+ * voices and the bouncing ball read as cartoon sounds. Saved kits that use
+ * them still load and play them. */
+static uint32_t drawableRecipes(unsigned track)
+{
+#if POCKET_RECIPE_BANK
+    uint32_t out = 0;
+#else
+    uint32_t out = track == Kick ? 1u << classicRecipes(Kick) : 0;
+#endif
+    const ExtraVoice *extras = extraVoices[track];
+    for (unsigned i = 0; i < extraCount[track]; ++i)
+        if (extras[i].family == VoiceFormant || extras[i].flavor == FlavorBall) out |= 1u << (classicRecipes(track) + i);
+    return allRecipes(track) & ~out;
+}
+
+/* The digital voices' recipes. Draws take one of them half the time. */
+static uint32_t digitalRecipes(unsigned track)
+{
+    uint32_t out = 0;
+    const ExtraVoice *extras = extraVoices[track];
+    for (unsigned i = 0; i < extraCount[track]; ++i)
+        if (extras[i].family == VoiceDigital) out |= 1u << (classicRecipes(track) + i);
+    return out;
+}
+
+/* Keeps only the digital voices, or only the rest, by a coin toss; both
+ * when the chosen half has nothing left to draw. */
+static uint32_t pickHalf(unsigned track, uint32_t available, uint32_t *seed)
+{
+    const uint32_t digital = available & digitalRecipes(track);
+    const uint32_t other = available & ~digitalRecipes(track);
+    if (randomWord(seed) & 1u) return digital ? digital : available;
+    return other ? other : available;
+}
+
+/* Which tracks' sounds go through the digital stage. Sounds drawn on this
+ * engine do; sounds from kits saved before it do not, so they play as saved. */
+static uint8_t digitalTracks = (1u << 6) - 1;
+/* Which tracks' sounds are widened (speed and colour); likewise only sounds
+ * drawn since build 26, so older kits play as saved. */
+static uint8_t widenedTracks = (1u << 6) - 1;
+
 /* Sixteenth-note length in tenths of a millisecond, from the sketch's tempo. */
 static uint16_t sixteenthTenthsMs = 1087; /* 138 BPM */
 
@@ -786,9 +900,10 @@ static void queuePreview(uint32_t seed)
         const unsigned total = recipeTotal(track);
         const unsigned original = choice[track];
         const unsigned previous = previewInstalled[track];
-        uint32_t available = allRecipes(track) & ~(1u << original) & ~(1u << previous);
-        const unsigned excluded = previous < total && previous != original ? 2 : 1;
-        unsigned index = randomWord(&seed) % (total - excluded);
+        uint32_t available = drawableRecipes(track) & ~(1u << original) & ~(1u << previous);
+        available = pickHalf(track, available, &seed);
+        (void)total;
+        unsigned index = randomWord(&seed) % __builtin_popcount(available);
         for (; index; --index) available &= available - 1;
         previewChoice[track] = __builtin_ctz(available);
         previewSeeds[track] = randomWord(&seed);
@@ -919,6 +1034,62 @@ void pocket_drums_set_mix_shuffle(bool held, uint32_t seed)
         panRightTarget[track] = position >= 4 ? 256 : sides[position];
     }
     settleSilentMix();
+}
+
+/* Per-step locks from the step sequencer, set just before a hit and kept for
+ * that hit. A locked level and pan are relative to the track's: the level
+ * scales the track's (so the track's is the ceiling) and the pan moves the hit
+ * from the track's position, both following the track as it changes. A locked
+ * reverb send replaces the track's own; drive
+ * and crush are added at playback, over whatever the sound has baked in; a
+ * hold freezes the hit after its attack and lets the frozen sound ring on as
+ * a voice of its own, so later hits of the track play over it. */
+typedef struct {
+    uint8_t locks, drive, crush, hold;
+    int8_t pan;                          /* positions from the track's, -4..4 */
+    int16_t level;                       /* Q8 of the track's level, to 256 */
+    uint16_t dry, send;
+} Hit;
+
+/* A hit's pan gains: the track's position (0..8, 4 the centre, read back from
+ * its gains) moved by the hit's lock, up to the hard sides. */
+static void hitPan(unsigned track, const Hit *hit, int16_t *left, int16_t *right)
+{
+    static const int16_t sides[] = {0, 64, 128, 192, 256};
+    const int trackLeft = panLeftTarget[track], trackRight = panRightTarget[track];
+    int position = trackRight < 256 ? trackRight / 64 : trackLeft < 256 ? 8 - trackLeft / 64 : 4;
+    position += hit->pan;
+    if (position < 0) position = 0;
+    if (position > 8) position = 8;
+    *left = position <= 4 ? 256 : sides[8 - position];
+    *right = position >= 4 ? 256 : sides[position];
+}
+static Hit hits[Tracks];
+static uint8_t hitArmed, hitHanded;
+static uint16_t hitAge[Tracks];          /* output frames since the strike, to 65535 */
+static int32_t crushHeld[Tracks];
+static uint8_t crushLeft[Tracks];
+
+void pocket_drums_set_hit(unsigned track, unsigned locks, unsigned levelQ8, int pan, unsigned sendAmount,
+    unsigned drive, unsigned crush, unsigned hold)
+{
+    if (track >= Tracks) return;
+    if (pan < -4) pan = -4;
+    if (pan > 4) pan = 4;
+    if (sendAmount > SpringMaxAmount) sendAmount = SpringMaxAmount;
+    const unsigned belowDry = sendAmount > SpringDefaultAmount ? sendAmount - SpringDefaultAmount : 0;
+    const unsigned range = SpringMaxAmount - SpringDefaultAmount;
+    hits[track] = (Hit){
+        .locks = (uint8_t)locks,
+        .drive = (uint8_t)(drive > 3 ? 3 : drive),
+        .crush = (uint8_t)(crush > 3 ? 3 : crush),
+        .hold = (uint8_t)(hold > 3 ? 3 : hold),
+        .level = (int16_t)(levelQ8 > 256 ? 256 : levelQ8),
+        .pan = (int8_t)pan,
+        .dry = (uint16_t)(256 - (belowDry * belowDry * 256) / (range * range)),
+        .send = (uint16_t)(sendAmount * 8),
+    };
+    hitArmed |= (uint8_t)(1u << track);
 }
 
 void pocket_drums_set_track_level(unsigned track, unsigned quarters)
@@ -1487,7 +1658,7 @@ void pocket_drums_init(void)
         previewInstalled[i] = 0;
         previewColour[i] = 0;
         previewFx[i] = (PreviewFx){.step = i == Hat ? 4096 : 2048, .level = 256, .gain = 256};
-        remainingRecipes[i] = allRecipes(i) & ~1u;
+        remainingRecipes[i] = drawableRecipes(i) & ~1u;
         seeds[i] = 0x9f30c8abu + i * 0x12f57u;
     }
     replacement = &clips[Tracks];
@@ -1504,16 +1675,29 @@ void pocket_drums_randomize(unsigned track, uint32_t seed)
     if (track >= Tracks) return;
     if (!seed) seed = 1;
     const uint32_t previous = 1u << choice[track];
-    uint32_t available = remainingRecipes[track];
+    // A coin picks the digital voices or the rest. Each half is its own bag:
+    // no recipe repeats until its half has been drawn through.
+    const uint32_t digital = digitalRecipes(track) & drawableRecipes(track);
+    const uint32_t half = (randomWord(&seed) & 1u) && digital ? digital : drawableRecipes(track) & ~digital;
+    uint32_t available = remainingRecipes[track] & half & ~previous;
     if (!available) {
-        remainingRecipes[track] = allRecipes(track);
-        available = remainingRecipes[track] & ~previous;
+        remainingRecipes[track] |= half;
+        available = remainingRecipes[track] & half & ~previous;
     }
+    if (!available) available = drawableRecipes(track) & ~previous;
     unsigned draw = randomWord(&seed) % __builtin_popcount(available);
     for (; draw; --draw) available &= available - 1;
     choice[track] = __builtin_ctz(available);
     remainingRecipes[track] &= ~(1u << choice[track]);
+    // The widening's speed band (bits 0-2) and colour (bits 3-5) step far
+    // from the last draw's, so consecutive draws do not land side by side.
+    static uint8_t drawCount[Tracks];
+    const unsigned count = ++drawCount[track];
+    seed = (seed & ~0x3Fu) | ((count * 5u) & 7u) | (((count * 3u + (seed >> 29)) & 7u) << 3);
+    if (!seed) seed = 1;
     seeds[track] = seed;
+    digitalTracks |= 1u << track;
+    widenedTracks |= 1u << track;
     pending |= 1u << track;
     editRequested |= 1u << track;
 }
@@ -1527,6 +1711,9 @@ void pocket_drums_trigger(uint8_t tracks)
         const unsigned track = __builtin_ctz(remaining);
         positions[track] = 0;
         next[track] = 0;
+        if (!(hitArmed & (1u << track))) hits[track] = (Hit){0};
+        hitAge[track] = 0;
+        crushLeft[track] = 0;
         editStates[track] = (EditState){.step = 65536, .gain = 4096};
         // Only playback state: the treatment may be mid-bake for this track.
         previewPlay[track] = (PreviewPlay){0};
@@ -1541,6 +1728,8 @@ void pocket_drums_trigger(uint8_t tracks)
         }
     }
     envelopes.voices = (envelopes.voices & ~tracks) | (tracks & envelopes.tracks);
+    hitArmed &= (uint8_t)~tracks;
+    hitHanded &= (uint8_t)~tracks;
     active |= tracks;
 }
 
@@ -1744,8 +1933,14 @@ static void drawModes(Generator *g, unsigned hz, unsigned ms, unsigned count, un
     r->gain = 4096 * 3 / (count + 2);
 }
 
+static void startDigitalVoice(Generator *g, unsigned track, unsigned flavor);
+
 static void startVoice(Generator *g, unsigned track, const ExtraVoice *voice)
 {
+    if (voice->family == VoiceDigital) {
+        startDigitalVoice(g, track, voice->flavor);
+        return;
+    }
     Resonator *r = &g->res;
     uint32_t *seed = &g->rng;
     g->voice = voice->family;
@@ -1882,8 +2077,11 @@ static void startVoice(Generator *g, unsigned track, const ExtraVoice *voice)
     if (g->couple) setMetal(g, &metalPatches[track - 1][randomWord(seed) % COUNT_OF(snares)]);
 }
 
+static int32_t digitalVoiceSample(Generator *g);
+
 static int32_t voiceSample(Generator *g)
 {
+    if (g->voice == VoiceDigital) return digitalVoiceSample(g);
     Resonator *r = &g->res;
     int32_t excitation = 0;
     // Filtered noise burst. Colour 0 is white; higher colours are darker.
@@ -1941,6 +2139,444 @@ static int32_t voiceSample(Generator *g)
         r->hissLevel -= (r->hissLevel * r->hissLoss) >> 16;
     }
     return sample;
+}
+
+
+/* ---- Digital voices ---------------------------------------------------
+ * None of them sweeps a pitch slowly: the kick's drop is over in 15 ms, FM
+ * index envelopes in under 12 ms, and the static's pitch wanders at audio
+ * rate. Slow, wide pitch motion is what reads as a cartoon. */
+static const uint16_t fmRatios[] = { /* Q12: 1.41 1.47 1.73 2.31 2.76 3.53 3.73 4.24 5.19 7.13 */
+    5775, 6021, 7086, 9462, 11305, 14459, 15278, 17367, 21258, 29204,
+};
+/* A value in tenths of a radian times a Q12 signal, as a phase offset. */
+enum { TenthRadian = 260 };
+static inline uint32_t phaseOffset(int32_t signal, int32_t tenthsQ) { return (uint32_t)(signal * tenthsQ) << 6; }
+static inline int32_t squareWave(uint32_t phase) { return (int32_t)phase < 0 ? -4096 : 4096; }
+static inline int32_t sawWave(uint32_t phase) { return (int32_t)(phase >> 19) - 4096; }
+static inline uint32_t ratioStep(uint32_t step, unsigned ratioQ12) { return (uint32_t)(((uint64_t)step * ratioQ12) >> 12); }
+
+static void setBandPass(DigitalVoice *v, unsigned hz, unsigned q10, unsigned rate)
+{
+    // Chamberlin coefficient 2 sin(pi f / fs), kept below fs / 7 for stability.
+    const unsigned ceiling = rate * 1000u / 7u;
+    if (hz > ceiling) hz = ceiling;
+    v->svfF = 2 * oscillator(phaseStep(hz, rate) >> 1);
+    if (v->svfF < 64) v->svfF = 64;
+    v->svfQ = (int32_t)(40960u / q10); /* q10: Q in tenths */
+}
+
+static void startDigitalVoice(Generator *g, unsigned track, unsigned flavor)
+{
+    DigitalVoice *v = &g->dv;
+    uint32_t *seed = &g->rng;
+    const unsigned rate = g->rate;
+    memset(v, 0, sizeof(*v));
+    g->voice = VoiceDigital;
+    g->variant = 0;
+#if POCKET_RECIPE_BANK
+    g->material = 0;
+#endif
+    g->couple = false;
+    v->flavor = (uint8_t)flavor;
+    switch (flavor) {
+    case FlavorFM: {
+        unsigned hz, ampMs, index, indexMs, floor, feedback, ratio;
+        switch (track) {
+        case Kick:
+            hz = between(seed, 38, 68); ampMs = between(seed, 160, 420); index = between(seed, 30, 80);
+            indexMs = between(seed, 2, 8); floor = 0; feedback = between(seed, 0, 10); ratio = between(seed, 0, 5);
+            v->drop = (int32_t)phaseStep(between(seed, 60, 160), rate);
+            v->dropLoss = loss(between(seed, 6, 15), rate);
+            break;
+        case Snare:
+            hz = between(seed, 160, 420); ampMs = between(seed, 70, 220); index = between(seed, 40, 100);
+            indexMs = between(seed, 3, 9); floor = between(seed, 4, 14); feedback = between(seed, 4, 20);
+            ratio = between(seed, 1, 9);
+            v->noiseAmp = (int32_t)between(seed, 5000, 13000);
+            v->noiseLoss = loss(between(seed, 40, 160), rate);
+            break;
+        case Hat:
+            hz = between(seed, 2500, 6000); ampMs = between(seed, 18, 240); index = between(seed, 20, 60);
+            indexMs = between(seed, 4, 12); floor = between(seed, 12, 30); feedback = between(seed, 10, 28);
+            ratio = between(seed, 4, 9);
+            v->highPass = 1;
+            break;
+        case Plate:
+            hz = between(seed, 300, 1500); ampMs = between(seed, 150, 450); index = between(seed, 25, 70);
+            indexMs = between(seed, 3, 8); floor = between(seed, 8, 25); feedback = between(seed, 0, 12);
+            ratio = between(seed, 4, 9);
+            break;
+        case Circuit:
+            hz = between(seed, 800, 4000); ampMs = between(seed, 30, 200); index = between(seed, 60, 120);
+            indexMs = between(seed, 2, 10); floor = between(seed, 10, 40); feedback = between(seed, 14, 30);
+            ratio = between(seed, 0, 9);
+            break;
+        default:
+            hz = between(seed, 120, 600); ampMs = between(seed, 40, 180); index = between(seed, 30, 80);
+            indexMs = between(seed, 2, 6); floor = between(seed, 0, 10); feedback = between(seed, 0, 14);
+            ratio = between(seed, 0, 9);
+            break;
+        }
+        v->step[0] = phaseStep(hz, rate);
+        v->step[1] = ratioStep(v->step[0], fmRatios[ratio]);
+        v->amp = 20000;
+        v->ampLoss = loss(ampMs, rate);
+        v->index = (int32_t)(index - floor) * TenthRadian;
+        v->indexFloor = (int32_t)floor * TenthRadian;
+        v->indexLoss = loss(indexMs, rate);
+        v->feedback = (int32_t)feedback * TenthRadian;
+        break;
+    }
+    case FlavorRing: {
+        // Square times saw, or two squares XORed: three fixed, unrelated pairs.
+        static const uint16_t pairs[3][2] = {{200, 7530}, {510, 8075}, {730, 10500}};
+        const unsigned scale = track == Hat ? spread(seed, 100, 30) : track == Plate ? spread(seed, 50, 30)
+                                                                                    : spread(seed, 62, 25);
+        for (unsigned i = 0; i < 3; ++i) {
+            v->step[2 * i] = phaseStep(pairs[i][0] * scale / 100u, rate);
+            v->step[2 * i + 1] = phaseStep(pairs[i][1] * scale / 100u, rate);
+            v->phase[2 * i] = randomWord(seed);
+            v->phase[2 * i + 1] = randomWord(seed);
+        }
+        v->xorPairs = (uint8_t)(randomWord(seed) & 7u);
+        const unsigned ampMs = track == Hat ? between(seed, 15, 200) : track == Plate ? between(seed, 120, 400)
+                             : track == Snare ? between(seed, 60, 180) : between(seed, 30, 150);
+        v->amp = 7000;
+        v->ampLoss = loss(ampMs, rate);
+        v->highPass = track == Hat || track == Snare;
+        if (track == Snare) {
+            // Three or four bursts a few milliseconds apart, then the decay: a clap.
+            v->burstsLeft = (uint8_t)between(seed, 2, 3);
+            v->burstGap = (uint16_t)(between(seed, 6, 12) * rate);
+            v->burstCount = v->burstGap;
+        }
+        break;
+    }
+    case FlavorAlias: {
+        // Six naive saws, unfiltered so they alias, summed into the folder.
+        // The envelope comes after the fold, so heavy folding stays a hit.
+        static const uint16_t ratios[6] = {4096, 5341, 6005, 7319, 7913, 10388}; /* 1 1.304 1.466 1.787 1.932 2.536 */
+        const bool cluster = randomWord(seed) & 1u;
+        const unsigned hz = track == Kick ? between(seed, 40, 90) : track == Impact ? between(seed, 90, 400)
+                                                                                    : between(seed, 200, 1200);
+        const uint32_t base = phaseStep(hz, rate);
+        for (unsigned i = 0; i < 6; ++i) {
+            // Either the cluster of fixed ratios, or six saws detuned by up to 6%.
+            const unsigned ratio = cluster ? ratios[i] : 4096u + (unsigned)((int)between(seed, 0, 490) - 245);
+            v->step[i] = ratioStep(base, ratio);
+            v->phase[i] = randomWord(seed);
+        }
+        v->drive = (int32_t)between(seed, 16, 72);
+        const unsigned ampMs = track == Kick ? between(seed, 150, 380) : track == Impact ? between(seed, 40, 160)
+                                                                                         : between(seed, 30, 150);
+        v->amp = 20000;
+        v->ampLoss = loss(ampMs, rate);
+        if (track == Kick) {
+            v->drop = (int32_t)(4096u * between(seed, 1, 3)); /* starts two to four times higher */
+            v->dropLoss = loss(between(seed, 5, 14), rate);
+            // A clean sine under the fold keeps the kick's weight.
+            v->subAmp = (int32_t)between(seed, 9000, 16000);
+            v->subLoss = loss(ampMs, rate);
+        }
+        break;
+    }
+    case FlavorPulse: {
+        // A pulse wave with a falling pitch and a drifting duty cycle, trilled
+        // between two pitches on some draws, over a 15-bit shift-register
+        // noise whose short mode (a 93-step loop) rings metallic.
+        unsigned hz, ampMs, noiseMs = 0, noise = 0, clock = 1;
+        unsigned drop = 0, dropMs = 10, trill = 0, trillMs = 0;
+        switch (track) {
+        case Kick:
+            hz = between(seed, 38, 75); ampMs = between(seed, 120, 380); drop = between(seed, 3, 8); dropMs = between(seed, 4, 18);
+            if (randomWord(seed) & 1u) { noise = between(seed, 3000, 9000); noiseMs = between(seed, 3, 9); clock = 1; }
+            v->subAmp = (int32_t)(randomWord(seed) & 1u ? between(seed, 8000, 15000) : 0);
+            v->subLoss = loss(ampMs, rate);
+            break;
+        case Snare:
+            hz = between(seed, 140, 420); ampMs = between(seed, 25, 100); drop = between(seed, 1, 3); dropMs = between(seed, 3, 12);
+            noise = between(seed, 9000, 16000); noiseMs = between(seed, 60, 220); clock = between(seed, 1, 3);
+            break;
+        case Hat:
+            hz = between(seed, 3000, 7000); ampMs = between(seed, 4, 30);
+            noise = between(seed, 9000, 16000); noiseMs = between(seed, 15, 260); clock = between(seed, 1, 2);
+            v->highPass = 1;
+            break;
+        case Plate:
+            hz = between(seed, 400, 1600); ampMs = between(seed, 80, 380);
+            if (randomWord(seed) % 3u) { trill = between(seed, 4870, 8192); trillMs = between(seed, 15, 45); }
+            noise = between(seed, 0, 4000); noiseMs = between(seed, 10, 40); clock = 1;
+            break;
+        case Circuit:
+            hz = between(seed, 200, 2500); ampMs = between(seed, 40, 260); drop = between(seed, 0, 12); dropMs = between(seed, 6, 60);
+            if (randomWord(seed) & 1u) { trill = between(seed, 2048, 12288); trillMs = between(seed, 4, 20); }
+            noise = between(seed, 0, 9000); noiseMs = between(seed, 20, 120); clock = between(seed, 1, 6);
+            break;
+        default:
+            hz = between(seed, 70, 320); ampMs = between(seed, 70, 300); drop = between(seed, 1, 4); dropMs = between(seed, 8, 40);
+            noise = between(seed, 0, 7000); noiseMs = between(seed, 5, 40); clock = between(seed, 1, 3);
+            break;
+        }
+        v->step[0] = phaseStep(hz, rate);
+        v->step[1] = trill ? ratioStep(v->step[0], trill) : v->step[0];
+        v->step[4] = (uint32_t)between(seed, 1u << 30, 1u << 31);              /* duty, as a phase threshold */
+        v->step[5] = (uint32_t)((int32_t)between(seed, 0, 4000) - 2000) << 8;  /* duty drift per frame */
+        v->drop = (int32_t)(4096u * drop);
+        v->dropLoss = loss(dropMs, rate);
+        v->burstGap = (uint16_t)(trillMs * rate);
+        v->burstCount = v->burstGap;
+        v->amp = 16000;
+        v->ampLoss = loss(ampMs, rate);
+        v->noiseAmp = (int32_t)noise;
+        v->noiseLoss = loss(noiseMs ? noiseMs : 1, rate);
+        v->clockFrames = (uint16_t)clock;
+        v->xorPairs = (uint8_t)(randomWord(seed) % 3u == 0); /* short, metallic mode */
+        v->held = 1;
+        break;
+    }
+    case FlavorWave: {
+        // A 16-step, 4-bit waveform drawn for this sound alone, morphing into
+        // a second one as the hit decays, with a falling pitch.
+        unsigned hz, ampMs, drop = 0, dropMs = 10, morphMs;
+        switch (track) {
+        case Kick: hz = between(seed, 40, 85); ampMs = between(seed, 140, 400); drop = between(seed, 2, 6); dropMs = between(seed, 5, 18); break;
+        case Snare: hz = between(seed, 150, 500); ampMs = between(seed, 50, 160); drop = between(seed, 0, 2); dropMs = between(seed, 4, 15); break;
+        case Hat: hz = between(seed, 1800, 6500); ampMs = between(seed, 15, 200); v->highPass = 1; break;
+        case Plate: hz = between(seed, 250, 1500); ampMs = between(seed, 100, 420); break;
+        case Circuit: hz = between(seed, 300, 3500); ampMs = between(seed, 30, 220); drop = between(seed, 0, 8); dropMs = between(seed, 8, 80); break;
+        default: hz = between(seed, 80, 450); ampMs = between(seed, 60, 280); drop = between(seed, 0, 3); dropMs = between(seed, 8, 30); break;
+        }
+        morphMs = between(seed, 20, 300);
+        // Each waveform: random, or smoothed random, or few-harmonic.
+        for (unsigned w = 0; w < 2; ++w) {
+            uint32_t packed[2] = {0, 0};
+            const unsigned kind = randomWord(seed) % 3u;
+            unsigned value = randomWord(seed) & 15u;
+            for (unsigned i = 0; i < 16; ++i) {
+                if (kind == 0) value = randomWord(seed) & 15u;
+                else if (kind == 1) value = (value + (randomWord(seed) % 7u) + 13u) & 15u; /* steps of -3..+3 */
+                else value = (unsigned)(7 + ((oscillator((uint32_t)i << 28) + oscillator((uint32_t)i * between(seed, 2, 5) << 28) / 2) * 7) / 6200);
+                if (value > 15) value = 15;
+                packed[i >> 3] |= (uint32_t)value << ((i & 7u) * 4u);
+            }
+            v->step[2 + 2 * w] = packed[0];
+            v->step[3 + 2 * w] = packed[1];
+        }
+        v->step[0] = phaseStep(hz, rate);
+        v->drop = (int32_t)(4096u * drop);
+        v->dropLoss = loss(dropMs, rate);
+        v->index = 4096;
+        v->indexLoss = loss(morphMs, rate);
+        v->amp = track == Kick ? 22600 : 16000;  /* the kick's 12 kHz build takes no trim */
+        v->ampLoss = loss(ampMs, rate);
+        if (track == Kick) {
+            v->subAmp = (int32_t)between(seed, 7000, 14000);
+            v->subLoss = loss(ampMs, rate);
+        }
+        if (track == Snare) {
+            v->noiseAmp = (int32_t)between(seed, 6000, 14000);
+            v->noiseLoss = loss(between(seed, 50, 200), rate);
+        }
+        break;
+    }
+    case FlavorSizzle: {
+        // Noise held for a few frames at a time, through a resonant filter
+        // whose cutoff falls from high to low as the hit decays.
+        unsigned clock, top, bottom, q, ampMs, sweepMs;
+        switch (track) {
+        case Snare: clock = between(seed, 1, 5); top = between(seed, 2500, 3400); bottom = between(seed, 400, 1500); q = between(seed, 8, 30); ampMs = between(seed, 60, 220); break;
+        case Hat: clock = between(seed, 1, 3); top = 3400; bottom = between(seed, 1800, 3200); q = between(seed, 6, 25); ampMs = between(seed, 15, 220); v->highPass = 1; break;
+        case Plate: clock = between(seed, 1, 6); top = between(seed, 900, 3000); bottom = top * 2u / 3u; q = between(seed, 40, 120); ampMs = between(seed, 80, 400); break;
+        case Circuit: clock = between(seed, 2, 40); top = between(seed, 1500, 3400); bottom = between(seed, 150, 800); q = between(seed, 10, 80); ampMs = between(seed, 30, 260); break;
+        default: clock = between(seed, 2, 16); top = between(seed, 500, 2500); bottom = between(seed, 100, 500); q = between(seed, 10, 60); ampMs = between(seed, 60, 300); break;
+        }
+        sweepMs = between(seed, 10, 200);
+        setBandPass(v, bottom, q, rate);
+        const int32_t floorF = v->svfF;
+        setBandPass(v, top, q, rate);
+        v->indexFloor = floorF;
+        v->index = v->svfF - floorF;
+        v->indexLoss = loss(sweepMs, rate);
+        v->clockFrames = (uint16_t)clock;
+        v->amp = 16000;
+        v->ampLoss = loss(ampMs, rate);
+        v->toneMix = (int32_t)between(seed, 0, 1) ? 4096 : 2048;  /* band alone, or band and raw */
+        break;
+    }
+    default: { // FlavorStatic: a tone smeared by audio-rate random pitch, plus clocked noise rung through a band-pass.
+        const unsigned hz = track == Hat ? between(seed, 3000, 8000) : track == Snare ? between(seed, 300, 1400)
+                                                                                      : between(seed, 600, 3000);
+        v->step[0] = phaseStep(hz, rate);
+        v->wanderShift = (uint8_t)between(seed, 1, 4);
+        v->wanderDepth = (int32_t)(v->step[0] >> 15) * (int32_t)between(seed, 25, 70) / 100;
+        const unsigned clocks = between(seed, 8, 32);
+        v->clockFrames = (uint16_t)(rate * 1000u / (hz * clocks / 4u + 1u) + 1u); /* noise held at clocks/4 times the tone */
+        setBandPass(v, hz * between(seed, 8, 24) / 8u, between(seed, 30, 60), rate);
+        v->toneMix = (int32_t)between(seed, 1200, 3200);
+        v->noiseMix = 4096 - v->toneMix;
+        const unsigned ampMs = track == Hat ? between(seed, 20, 220) : track == Snare ? between(seed, 60, 200)
+                                                                                      : between(seed, 30, 180);
+        v->amp = 16000;
+        v->ampLoss = loss(ampMs, rate);
+        v->highPass = track == Hat;
+        break;
+    }
+    }
+}
+
+static int32_t digitalVoiceSample(Generator *g)
+{
+    DigitalVoice *v = &g->dv;
+    int32_t out;
+    switch (v->flavor) {
+    case FlavorFM: {
+        const int32_t feedback = (v->previous + v->previous2) >> 1;
+        const int32_t modulator = oscillator(v->phase[1] + phaseOffset(feedback, v->feedback));
+        v->phase[1] += v->step[1];
+        v->previous2 = v->previous;
+        v->previous = modulator;
+        const int32_t index = v->indexFloor + v->index;
+        v->index = decay(v->index, v->indexLoss);
+        const int32_t carrier = oscillator(v->phase[0] + phaseOffset(modulator, index));
+        v->phase[0] += v->step[0] + (uint32_t)v->drop;
+        if (v->drop) v->drop = decay(v->drop >> 10, v->dropLoss) << 10;
+        out = (carrier * v->amp) >> 12;
+        if (v->noiseAmp > 16) {
+            out += (whiteNoise(g) * v->noiseAmp) >> 15;
+            v->noiseAmp = decay(v->noiseAmp, v->noiseLoss);
+        }
+        break;
+    }
+    case FlavorRing: {
+        int32_t sum = 0;
+        for (unsigned i = 0; i < 3; ++i) {
+            const uint32_t a = v->phase[2 * i], b = v->phase[2 * i + 1];
+            sum += (v->xorPairs & (1u << i)) ? squareWave(a ^ b) : (squareWave(a) * sawWave(b)) >> 12;
+            v->phase[2 * i] = a + v->step[2 * i];
+            v->phase[2 * i + 1] = b + v->step[2 * i + 1];
+        }
+        if (v->burstsLeft && --v->burstCount == 0) {
+            v->amp = 7000;
+            --v->burstsLeft;
+            v->burstCount = v->burstGap;
+        }
+        out = (sum * v->amp) >> 12;
+        break;
+    }
+    case FlavorAlias: {
+        // drop is a Q12 pitch multiplier above unity, falling to zero.
+        const uint32_t scale = 4096u + (uint32_t)v->drop;
+        int32_t sum = 0;
+        for (unsigned i = 0; i < 6; ++i) {
+            sum += sawWave(v->phase[i]);
+            v->phase[i] += ((v->step[i] >> 8) * scale) >> 4;
+        }
+        // Triangle fold: period 16384 in, +-4096 out.
+        const int32_t segment = (int32_t)(((uint32_t)((sum * v->drive) >> 5) + 4096u) & 16383u) - 8192;
+        const int32_t folded = 4096 - abs32(segment);
+        out = (folded * v->amp) >> 12;
+        if (v->subAmp > 16) {
+            const uint32_t subPhase = (uint32_t)v->previous;
+            out += (oscillator(subPhase) * v->subAmp) >> 12;
+            v->previous = (int32_t)(subPhase + (((v->step[0] >> 8) * scale) >> 4));
+            v->subAmp = decay(v->subAmp, v->subLoss);
+        }
+        if (v->drop) v->drop = decay(v->drop, v->dropLoss);
+        break;
+    }
+    case FlavorPulse: {
+        const uint32_t scale = 4096u + (uint32_t)v->drop;
+        if (v->burstGap && --v->burstCount == 0) {
+            const uint32_t other = v->step[1];
+            v->step[1] = v->step[0];
+            v->step[0] = other;
+            v->burstCount = v->burstGap;
+        }
+        out = v->phase[0] < v->step[4] ? 4096 : -4096;
+        v->phase[0] += ((v->step[0] >> 8) * scale) >> 4;
+        v->step[4] += v->step[5];
+        if (v->step[4] < (1u << 29)) v->step[5] = (uint32_t)(-(int32_t)v->step[5]), v->step[4] = 1u << 29;
+        if (v->step[4] > (7u << 29)) v->step[5] = (uint32_t)(-(int32_t)v->step[5]), v->step[4] = 7u << 29;
+        out = (out * v->amp) >> 12;
+        if (v->noiseAmp > 16) {
+            if (++v->clockCount >= v->clockFrames) {
+                v->clockCount = 0;
+                const uint32_t r = (uint32_t)v->held;
+                const uint32_t bit = (r ^ (r >> (v->xorPairs ? 6 : 1))) & 1u;
+                v->held = (int32_t)((r >> 1) | (bit << 14));
+            }
+            out += (v->held & 1 ? v->noiseAmp : -v->noiseAmp) >> 1;
+            v->noiseAmp = decay(v->noiseAmp, v->noiseLoss);
+        }
+        if (v->subAmp > 16) {
+            const uint32_t subPhase = (uint32_t)v->previous;
+            out += (oscillator(subPhase) * v->subAmp) >> 12;
+            v->previous = (int32_t)(subPhase + (((v->step[0] >> 8) * scale) >> 4));
+            v->subAmp = decay(v->subAmp, v->subLoss);
+        }
+        if (v->drop) v->drop = decay(v->drop, v->dropLoss);
+        break;
+    }
+    case FlavorWave: {
+        const uint32_t scale = 4096u + (uint32_t)v->drop;
+        const unsigned at = v->phase[0] >> 28, word = at >> 3, shift = (at & 7u) * 4u;
+        const int32_t a = (int32_t)((v->step[2 + word] >> shift) & 15u) * 1092 - 8190;
+        const int32_t b = (int32_t)((v->step[4 + word] >> shift) & 15u) * 1092 - 8190;
+        const int32_t sample = b + (((a - b) * v->index) >> 12);
+        v->index = decay(v->index, v->indexLoss);
+        v->phase[0] += ((v->step[0] >> 8) * scale) >> 4;
+        out = (sample * v->amp) >> 13;
+        if (v->subAmp > 16) {
+            const uint32_t subPhase = (uint32_t)v->previous;
+            out += (oscillator(subPhase) * v->subAmp) >> 12;
+            v->previous = (int32_t)(subPhase + (((v->step[0] >> 8) * scale) >> 4));
+            v->subAmp = decay(v->subAmp, v->subLoss);
+        }
+        if (v->noiseAmp > 16) {
+            out += (whiteNoise(g) * v->noiseAmp) >> 15;
+            v->noiseAmp = decay(v->noiseAmp, v->noiseLoss);
+        }
+        if (v->drop) v->drop = decay(v->drop, v->dropLoss);
+        break;
+    }
+    case FlavorSizzle: {
+        if (++v->clockCount >= v->clockFrames) {
+            v->clockCount = 0;
+            v->noiseAmp = whiteNoise(g) >> 2;
+        }
+        v->svfF = v->indexFloor + v->index;
+        v->index = decay(v->index, v->indexLoss);
+        v->low += (v->svfF * v->band) >> 12;
+        const int32_t high = v->noiseAmp - v->low - ((v->svfQ * v->band) >> 12);
+        v->band = clamp(v->band + ((v->svfF * high) >> 12), 32767);
+        const int32_t mixed = v->toneMix == 4096 ? v->band : (v->band + v->noiseAmp) >> 1;
+        out = (mixed * v->amp) >> 12;
+        break;
+    }
+    default: {
+        v->wander += (whiteNoise(g) - v->wander) >> v->wanderShift;
+        const int32_t tone = oscillator(v->phase[0]);
+        v->phase[0] += v->step[0] + (uint32_t)(v->wander * v->wanderDepth);
+        if (++v->clockCount >= v->clockFrames) {
+            v->clockCount = 0;
+            v->noiseAmp = whiteNoise(g) >> 3;
+        }
+        v->low += (v->svfF * v->band) >> 12;
+        const int32_t high = v->noiseAmp - v->low - ((v->svfQ * v->band) >> 12);
+        v->band += (v->svfF * high) >> 12;
+        const int32_t band = clamp(v->band, 32767);
+        v->band = band;
+        out = ((tone * v->toneMix + band * v->noiseMix) >> 12) * v->amp >> 12;
+        break;
+    }
+    }
+    v->amp = decay(v->amp, v->ampLoss);
+    if (v->highPass) {
+        v->highLow += (out - v->highLow) >> 2;
+        out -= v->highLow;
+    }
+    return out;
 }
 
 // Draw a micro-edit for a newly randomized sound. Most sounds stay plain.
@@ -2002,6 +2638,8 @@ __attribute__((noinline)) static void startReplacement(unsigned track, bool temp
     g->trimQ8 = 256;
     if (g->rate == 24 && recipe >= classicRecipes(track)) g->trimQ8 = extraTrims[track][recipe - classicRecipes(track)];
     else if (g->rate == 24 && track == Impact) g->trimQ8 = impactTrims[g->variant];
+    if (temporary || (digitalTracks & (1u << track))) drawDigital(g, track, recipe, g->rng);
+    if (temporary || (widenedTracks & (1u << track))) drawWidening(g, track, g->rng);
     if (recipe >= classicRecipes(track)) {
         startVoice(g, track, &extraVoices[track][recipe - classicRecipes(track)]);
         return;
@@ -2057,8 +2695,11 @@ __attribute__((noinline)) static void startReplacement(unsigned track, bool temp
     }
     default: {
         const ImpactPatch *p = &impacts[g->variant];
-        setTone(g, 0, p->solid, pitch);
-        setTone(g, 1, p->edge, spread(&g->rng, pitch, 10));
+        // Through the digital stage, the tuned bodies ring half as long: a
+        // knock, not a boop.
+        const unsigned shorten = g->digit.on ? 1 : 0;
+        setTone(g, 0, (Mode){p->solid.hz, p->solid.ms >> shorten, p->solid.level}, pitch);
+        setTone(g, 1, (Mode){p->edge.hz, p->edge.ms >> shorten, p->edge.level}, spread(&g->rng, pitch, 10));
         g->env = p->strike;
         g->envLoss = loss(17, g->rate);
         g->eventA = p->secondMs * g->rate;
@@ -2359,10 +3000,231 @@ static int32_t impactSample(Generator *g)
     const int32_t first = g->delay[(g->frame - g->colour) & (DelayFrames - 1)];
     const int32_t second = g->delay[(g->frame - ((unsigned)p->springB << (g->rate == 24))) & (DelayFrames - 1)];
     const int32_t ring = first - (second >> 1);
-    const int32_t drive = struck + (snap >> 1) + ((ring * p->feedback) >> 5);
+    // Through the digital stage the loop rings shorter, so it never sustains a tone.
+    const int32_t feedback = g->digit.on ? p->feedback - 5 : p->feedback;
+    const int32_t drive = struck + (snap >> 1) + ((ring * feedback) >> 5);
     g->delay[g->frame & (DelayFrames - 1)] = (int16_t)clamp(drive, 8800);
     g->env = decay(g->env, g->envLoss);
     return solid + snap + ((3 * ring) >> 2) + (struck >> 1);
+}
+
+
+typedef struct {
+    uint16_t holdLow, holdHigh;   /* sample-and-hold clock range, Hz */
+    uint8_t bitsLow, bitsHigh;    /* bits kept at full level */
+    uint8_t crumble, manglePct, keepLow;
+} DigitalRange;
+/* Two characters, per track: kick, snare, hat, metal, circuit, impact.
+ * Grit keeps more bits and a higher clock; shatter is coarser and mangles
+ * more often. Each recipe has one of them, fixed for that recipe. */
+enum { DigitalGrit, DigitalShatter };
+static const DigitalRange digitalRanges[2][Tracks] = {
+    {
+        {2600, 9000, 7, 9, 2, 15, 4},
+        {3500, 15000, 6, 9, 3, 35, 0},
+        {6000, 22000, 6, 9, 2, 25, 0},
+        {3000, 13000, 5, 8, 3, 45, 0},
+        {2000, 11000, 4, 8, 3, 55, 0},
+        {3000, 11000, 5, 8, 3, 40, 0},
+    }, {
+        {1800, 6000, 6, 8, 3, 30, 4},
+        {2200, 9000, 5, 7, 3, 55, 0},
+        {4000, 14000, 5, 8, 2, 45, 0},
+        {1800, 8000, 4, 7, 3, 65, 0},
+        {1200, 7000, 4, 6, 3, 75, 0},
+        {1800, 7000, 4, 7, 3, 60, 0},
+    },
+};
+
+/* A fixed hash of the recipe, separate from the drive tier's: about 40%
+ * of recipes are grit, 60% shatter. */
+static unsigned digitalCharacter(unsigned track, unsigned recipe)
+{
+    const unsigned roll = ((track * 53u + recipe * 11u + 7u) * 2246822519u >> 24) % 100u;
+    return roll < 40 ? DigitalGrit : DigitalShatter;
+}
+
+/* Overdrive before the crusher. Each recipe has its own drive tier, fixed
+ * for that recipe; a draw moves it up to a quarter either way. Gains in Q4,
+ * level in Q8, applied after the crusher so the bits see the hot signal. */
+enum { DriveNone, DriveWarm, DriveHot, DriveFuzz };
+static const uint16_t driveGains[4] = {16, 36, 72, 150};
+/* Measured: each tier's level after the clipper matches the undriven hit's
+ * RMS within about 1 dB, averaged over draws of every track. */
+static const uint16_t driveMakeups[4] = {256, 177, 119, 82};
+
+static unsigned driveTier(unsigned track, unsigned recipe)
+{
+    // A fixed hash of the recipe: about 20% clean, 35% warm, 30% hot, 15% fuzz.
+    const unsigned roll = ((track * 37u + recipe) * 2654435761u >> 24) % 100u;
+    return roll < 20 ? DriveNone : roll < 55 ? DriveWarm : roll < 85 ? DriveHot : DriveFuzz;
+}
+
+static void drawDigital(Generator *g, unsigned track, unsigned recipe, uint32_t seed)
+{
+    DigitalStage *d = &g->digit;
+    memset(d, 0, sizeof(*d));
+    seed = (seed ^ 0x2545f491u) * 0x9e3779b1u;
+    if (!seed) seed = 1;
+    const DigitalRange *r = &digitalRanges[digitalCharacter(track, recipe)][track];
+    d->on = 1;
+    d->rng = seed | 1u;
+    d->wet = 32;
+    d->keepLow = r->keepLow;
+    const unsigned tier = driveTier(track, recipe);
+    d->driveQ4 = (uint16_t)(tier ? spread(&seed, driveGains[tier], 25) : 16);
+    d->makeupQ8 = driveMakeups[tier];
+    if (tier == DriveFuzz) {
+        // Fuzz clips one side earlier: even harmonics.
+        d->bias = (int32_t)between(&seed, 1500, 4000);
+        d->zero = shaped(d->bias, 12000);
+    }
+    const unsigned light = randomWord(&seed) % 10 == 0;
+    if (light) {
+        // One draw in ten stays nearly clean, for contrast within a kit.
+        d->bits = 16 - (10 + randomWord(&seed) % 2);
+        return;
+    }
+    d->bits = 16 - between(&seed, r->bitsLow, r->bitsHigh);
+    d->crumble = (uint8_t)between(&seed, 0, r->crumble);
+    // A quarter of the draws keep every sample; the rest hold at a lower clock.
+    if (randomWord(&seed) % 4) {
+        const unsigned hz = between(&seed, r->holdLow, r->holdHigh);
+        const unsigned rate = 1000u * g->rate;
+        if (hz < rate) d->step = (uint32_t)(((uint64_t)hz << 32) / rate);
+        // A third of the held clocks wander, so the aliasing turns to grit.
+        if (randomWord(&seed) % 3 == 0) d->jitter = (uint16_t)between(&seed, 8, 40);
+    }
+    if (randomWord(&seed) % 100 < r->manglePct) {
+        d->mangle = (uint8_t)between(&seed, 1, 3);
+        d->mangleWet = (uint8_t)between(&seed, 10, 28);
+    }
+    // Time: 35% plain, 25% gated, 15% stepped, 15% stuttered, 10% reversed.
+    const unsigned roll = randomWord(&seed) % 100;
+    const unsigned rate = g->rate;
+    d->gainQ12 = 4096;
+    if (roll < 35) {
+        d->timeMode = TimePlain;
+    } else if (roll < 60) {
+        d->timeMode = TimeGate;
+        d->holdFrames = (uint16_t)(rate * (track == Kick ? between(&seed, 60, 200) : between(&seed, 20, 90)));
+    } else if (roll < 75) {
+        d->timeMode = TimeSteps;
+        d->holdFrames = (uint16_t)(rate * between(&seed, 10, 50));
+        d->stepFrames = (uint16_t)(rate * between(&seed, 10, 40));
+        d->steps = 0;
+    } else {
+        d->timeMode = roll < 90 ? TimeStutter : TimeReverse;
+        unsigned frames = rate * between(&seed, 2, 8);
+        if (frames > GrainFrames) frames = GrainFrames;
+        d->grainLength = (uint16_t)frames;
+        d->repeats = (uint8_t)between(&seed, 2, 4);
+        d->repeatLength = (uint16_t)frames;
+    }
+}
+
+/* Next sample of a stutter or reversal, from the grain; false once it is done. */
+static bool grainSample(DigitalStage *d, int32_t *sample)
+{
+    if (d->timeMode == TimeStutter) {
+        // The grain, then shorter and shorter repeats of it, then the hit goes on.
+        *sample = grainBuffer[d->grainPos++];
+        if (d->grainPos >= d->repeatLength) {
+            if (!d->repeats) {
+                d->grainLength = 0;
+                return true;
+            }
+            --d->repeats;
+            d->grainPos = 0;
+            d->repeatLength = (uint16_t)(d->repeatLength * 3u / 4u);
+            if (d->repeatLength < 16) d->repeatLength = 16;
+        }
+        return true;
+    }
+    // Reversal: the grain backwards, then forwards, then the hit goes on.
+    if (d->grainPhase == 0) {
+        *sample = grainBuffer[d->grainLength - 1u - d->grainPos];
+        if (++d->grainPos >= d->grainLength) {
+            d->grainPhase = 1;
+            d->grainPos = 0;
+        }
+        return true;
+    }
+    *sample = grainBuffer[d->grainPos];
+    if (++d->grainPos >= d->grainLength) d->grainLength = 0;
+    return true;
+}
+
+static int32_t digitalStage(Generator *g, int32_t x)
+{
+    DigitalStage *d = &g->digit;
+    if (!d->on) return x;
+    if (d->driveQ4 > 16) {
+        const int32_t driven = ((clamp(x, 32767) * (int32_t)d->driveQ4) >> 4) + d->bias;
+        x = shaped(driven, 12000) - d->zero;
+    }
+    int32_t low = 0, source = x;
+    if (d->keepLow) {
+        d->low += (x - d->low) >> d->keepLow;
+        low = d->low;
+        source = x - low;
+    }
+    const int32_t magnitude = abs32(x);
+    if (magnitude > d->follow) d->follow = magnitude;
+    else d->follow -= d->follow >> 9;
+    bool take = true;
+    if (d->step) {
+        uint32_t step = d->step;
+        if (d->jitter) {
+            d->rng ^= d->rng << 13;
+            d->rng ^= d->rng >> 17;
+            d->rng ^= d->rng << 5;
+            // Up to jitter/64 of a step either way.
+            const int32_t wobble = (int32_t)((d->rng >> 16) & 0xffffu) - 32768;
+            step += (uint32_t)(((int64_t)(step >> 6) * d->jitter * wobble) >> 15);
+        }
+        const uint32_t before = d->phase;
+        d->phase += step;
+        take = d->phase < before;
+    }
+    if (take) {
+        int32_t v = source;
+        if (d->mangle) {
+            const int32_t m = abs32(v);
+            int32_t mangled = m ^ (m >> d->mangle);
+            if (v < 0) mangled = -mangled;
+            v += ((mangled - v) * d->mangleWet) >> 5;
+        }
+        // Coarser steps as the hit decays.
+        unsigned q = d->bits;
+        if (d->crumble) {
+            if (d->follow < 6000) ++q;
+            if (d->crumble >= 2 && d->follow < 1500) ++q;
+            if (d->crumble >= 3 && d->follow < 400) ++q;
+        }
+        const int32_t rounded = ((abs32(v) + ((1 << q) >> 1)) >> q) << q;
+        d->held = v < 0 ? -rounded : rounded;
+    }
+    const int32_t wet = d->held + low;
+    int32_t out = ((x + (((wet - x) * d->wet) >> 5)) * (int32_t)d->makeupQ8) >> 8;
+    if (d->timeMode == TimeGate || d->timeMode == TimeSteps) {
+        // After the hold the gate shuts in a millisecond; steps halve the
+        // level every step, four times, then shut.
+        if (g->frame >= d->holdFrames) {
+            if (d->timeMode == TimeGate) {
+                if (d->gainQ12) d->gainQ12 = d->gainQ12 > 4096 / GateRamp ? (uint16_t)(d->gainQ12 - 4096 / GateRamp) : 0;
+            } else {
+                // ramp counts down to the next step, so no divide per sample.
+                if (d->ramp == 0) {
+                    d->ramp = d->stepFrames;
+                    d->gainQ12 = ++d->steps > 4 ? 0 : (uint16_t)(d->gainQ12 >> 1);
+                }
+                --d->ramp;
+            }
+        }
+        out = (out * (int32_t)d->gainQ12) >> 12;
+    }
+    return out;
 }
 
 static int32_t makeSample(Generator *g)
@@ -2400,7 +3262,114 @@ static int32_t makeSample(Generator *g)
 #endif
     }
     g->dc += (sample * 32 - g->dc) >> 9;
-    return shaped(sample - (g->dc >> 5), 22000);
+    return digitalStage(g, shaped(sample - (g->dc >> 5), 22000));
+}
+
+enum { TintLow = 1, TintHigh, TintPeak, TintNotch };
+
+/* The widening, drawn from the sound's seed without touching the recipe's
+ * own draws: a speed (pitch and length together) and a filter colour. */
+static void drawWidening(Generator *g, unsigned track, uint32_t seed)
+{
+    const unsigned band = seed & 7u, colour = (seed >> 3) & 7u;
+    seed ^= 0x7f4a7c15u;
+    if (!seed) seed = 1;
+    // Speed ranges in Q12 per track: kick, snare, hat, plate, circuit, impact.
+    static const uint16_t slowest[Tracks] = {2660, 2870, 2460, 2250, 2250, 2250};
+    static const uint16_t fastest[Tracks] = {6140, 6140, 5730, 6550, 6550, 6550};
+    {
+        // Even in log steps: the band picks an eighth of the range, the
+        // seed a place in it.
+        const uint32_t steps = band * 8u + randomWord(&seed) % 9u;
+        uint32_t speed = slowest[track];
+        const uint32_t ratio = (uint32_t)(((uint64_t)fastest[track] << 12) / slowest[track]);
+        // speed * ratio^(steps/64), by repeated square roots of the ratio.
+        uint32_t root = ratio;
+        uint32_t roots[6];
+        for (unsigned i = 0; i < 6; ++i) {
+            // Integer square root of root << 12, a Q12 value.
+            uint32_t x = root << 12, r = 0, bit = 1u << 30;
+            while (bit > x) bit >>= 2;
+            while (bit) {
+                if (x >= r + bit) { x -= r + bit; r = (r >> 1) + bit; }
+                else r >>= 1;
+                bit >>= 2;
+            }
+            roots[i] = root = r;
+        }
+        for (unsigned i = 0; i < 6; ++i)
+            if (steps & (32u >> i)) speed = (speed * roots[i]) >> 12;
+        if (steps == 64) speed = fastest[track];
+        g->speedQ12 = (uint16_t)speed;
+        g->speedPhase = 4096;
+    }
+    // Colours 0-2 leave the sound as it is; 3-7 filter it.
+    static const uint8_t modes[8] = {0, 0, 0, TintLow, TintHigh, TintPeak, TintNotch, TintPeak};
+    if (modes[colour]) {
+        const unsigned rate = g->rate;
+        unsigned mode = modes[colour], hz;
+        if (track == Kick) mode = colour & 1u ? TintLow : TintPeak;
+        if (track == Kick) hz = mode == TintLow ? between(&seed, 500, 1800) : between(&seed, 60, 400);
+        else if (mode == TintLow) hz = between(&seed, 1200, rate * 160u);
+        else if (mode == TintHigh) hz = between(&seed, 200, 1800);
+        else hz = between(&seed, 250, rate * 170u);
+        // Chamberlin state variable filter: f = 2 sin(pi hz / rate), Q12.
+        const uint32_t f = (uint32_t)((25736u * hz) / (rate * 1000u));   /* 2 pi hz / rate, Q12 */
+        g->tintF = (int16_t)(f - ((f * f / 4096u) * f / 4096u) / 6u);
+        // Damping 1/Q: Q 0.7 to 4 (peaks narrower, up to 5).
+        g->tintDamp = (int16_t)(mode == TintPeak ? between(&seed, 820, 2900) : between(&seed, 1020, 5800));
+        g->tintBoost = (int16_t)between(&seed, 1200, 3600);
+        g->tintMode = (uint8_t)mode;
+    }
+    if (randomWord(&seed) & 1u) {
+        // A cut: the sound holds 12-140 ms, then falls by 60 dB in 25-400 ms.
+        const unsigned rate = g->rate;
+        g->cutHold = (uint16_t)(between(&seed, 12, 140) * rate);
+        const unsigned fall = between(&seed, 25, 400) * rate;     /* frames */
+        // e^(-6.9 / fall) in Q16, near 1 - 6.9 / fall.
+        g->cutLoss = (uint16_t)(65536u - (452200u / fall < 65535u ? 452200u / fall : 65535u));
+        g->cutGain = 65536;
+    }
+}
+
+static inline int32_t tintSample(Generator *g, int32_t x)
+{
+    const int32_t high = x - g->tintLow - ((g->tintDamp * g->tintBand) >> 12);
+    g->tintBand += (g->tintF * high) >> 12;
+    g->tintLow += (g->tintF * g->tintBand) >> 12;
+    switch (g->tintMode) {
+    case TintLow: return g->tintLow;
+    case TintHigh: return high;
+    case TintPeak: return x + ((g->tintBand * g->tintBoost) >> 12);
+    default: return g->tintLow + high;
+    }
+}
+
+/* A sample of the drawn sound, the generator stepping one frame per sample
+ * it makes: played at another speed, it reads between two of them. */
+static int32_t drawnSample(Generator *g)
+{
+    int32_t sample;
+    if (!g->speedQ12) {
+        sample = makeSample(g);
+        ++g->frame;
+    } else {
+        while (g->speedPhase >= 4096) {
+            g->speedPrev = g->speedNext;
+            g->speedNext = (int16_t)clip16(makeSample(g));
+            ++g->frame;
+            g->speedPhase -= 4096;
+        }
+        sample = g->speedPrev + (((g->speedNext - g->speedPrev) * (int32_t)g->speedPhase) >> 12);
+        g->speedPhase += g->speedQ12;
+    }
+    if (g->tintMode) sample = shaped(tintSample(g, sample), 26000);
+    if (g->cutLoss) {
+        if (g->cutHold) --g->cutHold;
+        else g->cutGain = (int32_t)(((int64_t)g->cutGain * g->cutLoss) >> 16);
+        sample = (int32_t)(((int64_t)sample * g->cutGain) >> 16);
+    }
+    return sample;
 }
 
 /* Temporary sounds keep four bits a frame. Each 32-frame block picks one
@@ -2579,10 +3548,21 @@ static int prepare(unsigned count)
     // Work in steps of a few samples; each 32-sample block is scaled and
     // stored once it is complete.
     for (unsigned n = 0; n < count && g->stored < frames; ++n) {
-        int32_t sample = makeSample(g);
-        if (g->trimQ8 != 256) sample = (sample * (int32_t)g->trimQ8) >> 8;
+        DigitalStage *d = &g->digit;
+        int32_t sample;
+        if (d->grainLength && d->grainFill < d->grainLength) {
+            // A stutter or reversal first renders its grain, unheard.
+            sample = drawnSample(g);
+            if (g->trimQ8 != 256) sample = (sample * (int32_t)g->trimQ8) >> 8;
+            grainBuffer[d->grainFill++] = (int16_t)clip16(sample);
+            continue;
+        }
+        if (!d->grainLength || !grainSample(d, &sample)) {
+            sample = drawnSample(g);
+            if (g->trimQ8 != 256) sample = (sample * (int32_t)g->trimQ8) >> 8;
+        }
         sample = clip16(sample);
-        const unsigned generated = g->frame++;
+        const unsigned generated = g->outFrame++;
         // decimA and decimB hold the two 24 kHz samples before this one.
         const int32_t before = g->decimA, centre = g->decimB;
         g->decimA = g->decimB;
@@ -2674,8 +3654,13 @@ typedef struct {
     /* Version 2 */
     uint8_t level[Tracks];
     int8_t pan[Tracks];
+    /* Version 3: tracks whose sound goes through the digital stage. */
+    uint8_t digital;
+    /* Version 4: tracks whose sound is widened. */
+    uint8_t widened;
 } SavedKit;
-enum { KitMagic = 0x4b, KitVersion = 2 };
+_Static_assert(sizeof(SavedKit) <= POCKET_DRUMS_KIT_BYTES, "kit outgrew its record");
+enum { KitMagic = 0x4b, KitVersion = 4 };
 /* Version 1 ended before the levels and pans. */
 #define KIT_V1_BYTES offsetof(SavedKit, level)
 _Static_assert(sizeof(SavedKit) <= POCKET_DRUMS_KIT_BYTES, "kit record too large");
@@ -2698,6 +3683,8 @@ unsigned pocket_drums_save_kit(uint8_t *out)
         kit.level[track] = mixLevel[track];
         kit.pan[track] = mixPan[track];
     }
+    kit.digital = digitalTracks;
+    kit.widened = widenedTracks;
     memcpy(out, &kit, sizeof(kit));
     return sizeof(kit);
 }
@@ -2709,7 +3696,7 @@ bool pocket_drums_load_kit(const uint8_t *data, unsigned length)
     memset(&kit, 0, sizeof(kit));
     memcpy(&kit, data, length < sizeof(kit) ? length : sizeof(kit));
     if (kit.magic != KitMagic || kit.version < 1 || kit.version > KitVersion) return false;
-    if (kit.version < 2 || length < sizeof(kit)) {
+    if (kit.version < 2 || length < offsetof(SavedKit, digital)) {
         // Kits saved before levels and pans play at full level, centred.
         for (unsigned track = 0; track < Tracks; ++track) {
             kit.level[track] = 4;
@@ -2718,13 +3705,20 @@ bool pocket_drums_load_kit(const uint8_t *data, unsigned length)
     }
     for (unsigned track = 0; track < Tracks; ++track)
         if (kit.choice[track] >= recipeTotal(track)) return false;
+    // Kits saved before the digital stage play without it, as they were saved.
+    const uint8_t digital = kit.version >= 3 && length > offsetof(SavedKit, digital) ? kit.digital : 0;
+    // Likewise kits saved before the widening play without it.
+    const uint8_t widened = kit.version >= 4 && length > offsetof(SavedKit, widened) ? kit.widened : 0;
     for (unsigned track = 0; track < Tracks; ++track) {
         const unsigned bit = 1u << track;
-        if (kit.choice[track] != choice[track] || kit.seeds[track] != seeds[track]) {
+        if (kit.choice[track] != choice[track] || kit.seeds[track] != seeds[track] ||
+            ((digital ^ digitalTracks) & bit) || ((widened ^ widenedTracks) & bit)) {
+            digitalTracks = (uint8_t)((digitalTracks & ~bit) | (digital & bit));
+            widenedTracks = (uint8_t)((widenedTracks & ~bit) | (widened & bit));
             choice[track] = kit.choice[track];
             seeds[track] = kit.seeds[track];
             remainingRecipes[track] &= ~(1u << choice[track]);
-            if (!remainingRecipes[track]) remainingRecipes[track] = allRecipes(track) & ~(1u << choice[track]);
+            if (!remainingRecipes[track]) remainingRecipes[track] = drawableRecipes(track) & ~(1u << choice[track]);
             pending |= bit;
             editRequested |= bit;
         }
@@ -3029,6 +4023,137 @@ void pocket_drums_render(int16_t *output, unsigned count)
 
 /* Render count stereo frames, interleaved left and right, and when tracks is not NULL,
  * count frames of Tracks mono samples there. */
+static inline __attribute__((always_inline)) int32_t hitStage(const Hit *hit, int32_t *held, uint8_t *left, int32_t sample)
+{
+    static const int16_t gains[] = {16, 32, 64, 128};      /* Q4: x1, x2, x4, x8 */
+    static const int16_t makeups[] = {256, 142, 90, 70};    /* measured: each tier's rise undone */
+    static const uint8_t holds[] = {1, 2, 3, 5};
+    static const uint8_t drops[] = {0, 8, 10, 12};          /* bits dropped */
+    const unsigned drive = hit->drive, crush = hit->crush;
+    if (drive) sample = (shaped((sample * gains[drive]) >> 4, 16000) * makeups[drive]) >> 8;
+    if (crush) {
+        if (!*left) {
+            *held = (sample >> drops[crush]) << drops[crush];
+            *left = holds[crush];
+        }
+        --*left;
+        sample = crush == 3 ? (*held * 212) >> 8 : *held;
+    }
+    return sample;
+}
+
+/* Hold: from FreezeAt into the hit, two read heads loop a grain of the sound
+ * under crossfading triangle windows that always sum to one, each moving its
+ * grain a little each time round so the frozen sound shimmers rather than
+ * buzzes. It starts at the level the sound has there, lifted toward its
+ * attack if it has already faded, and dies away over the hold's time. It
+ * reads the track's clip in place: no buffer. */
+enum { FreezeAt = 768, Grain = 1024, GrainHalf = 512, GrainWander = 255 };
+typedef struct {
+    const Clip *clip;
+    int32_t gain;                 /* Q16 */
+    int32_t fadeStep;             /* Q16 per sample over the handoff block, then 0 */
+    int32_t crushHeld;
+    uint16_t decay;               /* Q16 per block */
+    uint16_t base, startA, startB, phase;
+    int16_t level, panLeft, panRight;
+    uint16_t dry, send;
+    uint8_t drive, crush, crushLeft, track;
+    bool on;
+} Freeze;
+/* One frozen voice per track, and one slot for a voice being replaced to fade
+ * out in (RAM is tight: the Bluetooth stack needs the heap this would take). */
+static Freeze freezes[Tracks], retiring;
+static uint32_t freezeDraw = 0x51F15EEDu;
+
+static bool startFreeze(unsigned track, const Clip *clip, unsigned at, int16_t level, int16_t panLeft, int16_t panRight,
+    uint16_t dry, uint16_t send, unsigned size)
+{
+    // Per hold: about 0.4, 1 and 2.5 s to fall 60 dB.
+    static const uint16_t decays[] = {0, 64414, 65085, 65355};
+    Freeze *f = &freezes[track];
+    if (f->on && !retiring.on) retiring = *f;
+    const unsigned base = at - GrainHalf;
+    // Lift a grain that has already faded toward half the attack's level.
+    int32_t attack = 0, grain = 0;
+    for (unsigned i = 0; i < at; i += 4) attack += abs32(clipAt(clip, i));
+    for (unsigned i = 0; i < Grain; i += 4) grain += abs32(clipAt(clip, base + i));
+    attack = attack / (int32_t)(at / 4);
+    grain = grain / (Grain / 4);
+    int32_t lift = 256;
+    if (grain > 0 && attack / 2 > grain) lift = (attack / 2) * 256 / grain;
+    if (grain <= 0) return false;
+    if (lift > 2048) lift = 2048;
+    *f = (Freeze){
+        .clip = clip,
+        .gain = 0,
+        .fadeStep = (int32_t)((lift << 8) / (int32_t)size),
+        .decay = decays[hits[track].hold],
+        .base = (uint16_t)base,
+        .startA = (uint16_t)base,
+        .startB = (uint16_t)(base + (randomWord(&freezeDraw) & GrainWander)),
+        .phase = GrainHalf,
+        .level = level, .panLeft = panLeft, .panRight = panRight, .dry = dry, .send = send,
+        .drive = hits[track].drive, .crush = hits[track].crush, .track = (uint8_t)track,
+        .on = true,
+    };
+    return true;
+}
+
+/* One frozen sample; the window weights are in [0, GrainHalf]. */
+static inline __attribute__((always_inline)) int32_t freezeSample(Freeze *f)
+{
+    const unsigned a = f->phase, b = (a + GrainHalf) & (Grain - 1);
+    const int32_t wa = a < GrainHalf ? (int32_t)a : (int32_t)(Grain - a);
+    const int32_t sa = clipAt(f->clip, f->startA + a);
+    const int32_t sb = clipAt(f->clip, f->startB + b);
+    int32_t sample = (sa * wa + sb * (GrainHalf - wa)) >> 9;
+    f->phase = (uint16_t)((a + 1) & (Grain - 1));
+    // A head whose window has closed moves to a new grain.
+    if (f->phase == 0) f->startA = (uint16_t)(f->base + (randomWord(&freezeDraw) & GrainWander));
+    if (f->phase == GrainHalf) f->startB = (uint16_t)(f->base + (randomWord(&freezeDraw) & GrainWander));
+    const Hit shape = {.drive = f->drive, .crush = f->crush};
+    sample = hitStage(&shape, &f->crushHeld, &f->crushLeft, sample);
+    return ((sample >> 4) * (f->gain >> 4)) >> 8;
+}
+
+/* Mix the frozen voices into the routed sums; fade the ones being replaced. */
+static bool renderFreezes(int32_t *left, int32_t *right, int32_t *send, int16_t (*fresh)[Tracks], bool tapped, unsigned size)
+{
+    bool any = false;
+    for (unsigned voice = 0; voice <= Tracks; ++voice) {
+        {
+            const unsigned which = voice == Tracks;
+            Freeze *f = which ? &retiring : &freezes[voice];
+            const unsigned track = f->track;
+            if (!f->on) continue;
+            if (f->clip != trackClips[track]) f->on = false;   /* the sound was redrawn */
+            if (!f->on) continue;
+            any = true;
+            const int32_t out = which ? -(f->gain / (int32_t)size) : f->fadeStep;
+            for (unsigned i = 0; i < size; ++i) {
+                f->gain += out;
+                if (f->gain < 0) f->gain = 0;
+                int32_t sample = freezeSample(f);
+                sample = (sample * f->level) >> 8;
+                const int32_t dry = (sample * f->dry) >> 8;
+                left[i] += (dry * f->panLeft) >> 8;
+                right[i] += (dry * f->panRight) >> 8;
+                send[i] += (sample * f->send) >> 8;
+                if (tapped) fresh[i][track] = (int16_t)clip16(fresh[i][track] + stemSample(sample));
+            }
+            if (which) {
+                f->on = false;
+                continue;
+            }
+            f->fadeStep = 0;
+            f->gain -= ((f->gain * (int32_t)(65536u - f->decay)) >> 16) + 1;
+            if (f->gain < 64) f->on = false;
+        }
+    }
+    return any;
+}
+
 void pocket_drums_render_tracks(int16_t *output, int16_t *tracks, unsigned count)
 {
     const bool tapped = tracks != NULL;
@@ -3055,9 +4180,29 @@ void pocket_drums_render_tracks(int16_t *output, int16_t *tracks, unsigned count
             const bool panned = panLeft[track] != 256 || panRight[track] != 256 ||
                 panLeftTarget[track] != 256 || panRightTarget[track] != 256;
             const bool enveloped = envelopes.voices & (1u << track);
-            const bool routed = enveloped || levelled || panned || route->dry != 256 || route->send != 256 ||
-                route->amount != SpringDefaultAmount;
+            const Hit *hit = &hits[track];
+            const bool hitShaped = hit->drive || hit->crush;
+            const bool locked = hit->locks || hit->hold;
+            const bool routed = enveloped || levelled || panned || hitShaped || locked || route->dry != 256 ||
+                route->send != 256 || route->amount != SpringDefaultAmount;
             const unsigned startPosition = positions[track];
+            // A held hit hands over to its frozen voice once past the attack.
+            const unsigned age = hitAge[track];
+            hitAge[track] = (uint16_t)(age + block > 65535u ? 65535u : age + block);
+            bool fading = false;
+            int16_t lockLeft = 256, lockRight = 256;
+            if (hit->locks & HitPan) hitPan(track, hit, &lockLeft, &lockRight);
+            if (hit->hold && !(hitHanded & (1u << track)) && age >= FreezeAt) {
+                hitHanded |= (uint8_t)(1u << track);
+                const unsigned at = preview || clipEdits[track].type ? age : startPosition;
+                const bool sendLocked = hit->locks & HitSend;
+                if (at + GrainHalf + GrainWander < clipLength(clip))
+                    fading = startFreeze(track, clip, at,
+                        (hit->locks & HitLevel) ? (int16_t)((levelTarget[track] * hit->level) >> 8) : levelTarget[track],
+                        (hit->locks & HitPan) ? lockLeft : panLeftTarget[track],
+                        (hit->locks & HitPan) ? lockRight : panRightTarget[track],
+                        sendLocked ? hit->dry : route->dryTarget, sendLocked ? hit->send : route->sendTarget, block);
+            }
             int32_t isolated[OutputBlock];
             int32_t *destination = routed || tapped ? isolated : mix;
             unsigned size = block;
@@ -3098,6 +4243,8 @@ void pocket_drums_render_tracks(int16_t *output, int16_t *tracks, unsigned count
                 if (shapeBlock(track, isolated, size, startPosition, length)) finished = true;
 #endif
             }
+            if (fading) finished = true;
+            const int32_t fadeQ16 = fading ? 65536 / (int32_t)size : 0;
             if (routed) {
                 routedAny = true;
                 const bool changing = route->dry != route->dryTarget || route->send != route->sendTarget;
@@ -3113,11 +4260,21 @@ void pocket_drums_render_tracks(int16_t *output, int16_t *tracks, unsigned count
                         panRight[track] = (int16_t)springApproach(panRight[track], panRightTarget[track], 4);
                     }
                     int32_t sample = isolated[i];
-                    if (levelled) sample = (sample * trackLevel[track]) >> 8;
-                    const int32_t dry = (sample * route->dry) >> 8;
-                    extraLeft[i] += panned ? (dry * panLeft[track]) >> 8 : dry;
-                    extraRight[i] += panned ? (dry * panRight[track]) >> 8 : dry;
-                    send[i] += (sample * route->send) >> 8;
+                    if (hitShaped) sample = hitStage(hit, &crushHeld[track], &crushLeft[track], sample);
+                    if (fading) sample = ((sample >> 4) * (((int32_t)(size - i) * fadeQ16) >> 4)) >> 8;
+                    // A locked level and pan act within the track's; a locked send replaces its own.
+                    if (hit->locks & HitLevel) sample = (((sample * trackLevel[track]) >> 8) * hit->level) >> 8;
+                    else if (levelled) sample = (sample * trackLevel[track]) >> 8;
+                    const bool sendLocked = hit->locks & HitSend;
+                    const int32_t dry = (sample * (sendLocked ? hit->dry : route->dry)) >> 8;
+                    if (hit->locks & HitPan) {
+                        extraLeft[i] += (dry * lockLeft) >> 8;
+                        extraRight[i] += (dry * lockRight) >> 8;
+                    } else {
+                        extraLeft[i] += panned ? (dry * panLeft[track]) >> 8 : dry;
+                        extraRight[i] += panned ? (dry * panRight[track]) >> 8 : dry;
+                    }
+                    send[i] += (sample * (sendLocked ? hit->send : route->send)) >> 8;
                     if (tapped) fresh[i][track] = stemSample(sample);
                 }
             } else if (tapped) {
@@ -3137,6 +4294,7 @@ void pocket_drums_render_tracks(int16_t *output, int16_t *tracks, unsigned count
                 panRight[track] = panRightTarget[track];
             }
         }
+        if (renderFreezes(extraLeft, extraRight, send, fresh, tapped, block)) routedAny = true;
         // Mix down with fixed headroom into the spring, then add makeup gain.
         // mix and extraLeft are free once read, so they hold the new samples.
         int32_t peak = 0;

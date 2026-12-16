@@ -5,8 +5,8 @@
 #   docs/manual.html     the README's manual (from "# Manual" to "# Making a beat"), with the pad maps drawn
 #   docs/tutorial.html   the README's "# Making a beat"
 #   docs/changelog.html  CHANGELOG.md
-#   docs/firmware/       the image the browser installer writes, the installer and bootloader it stages, latest.json
-#   tools/make_site.py [IMAGE.bin]     (default pocket-drums/build/bluetooth/pocket-drums.bin)
+#   docs/firmware/       the images the browser installer writes (tank, and ZX and SID when built), the installer and bootloader it stages, latest.json
+#   tools/make_site.py [IMAGE.bin [ZX.bin [SID.bin]]]   (defaults pocket-drums/build/bluetooth/pocket-drums.bin, .../build/zx/bluetooth/..., .../build/sid/bluetooth/...)
 # The logo: assets/logo (tools/gen_logo.py), copied to docs/assets; the stylesheet and scripts in docs/css, docs/js
 # are written by hand. The markdown is the little the README uses.
 import hashlib
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 REPO = "https://github.com/nzimas/12-step-program"
 NAME = "12-Step Program"
-VERSION = "0.2"
+VERSION = "0.3"
 CSS_V = hashlib.sha256((DOCS / "css/site.css").read_bytes()).hexdigest()[:10]
 LOGO_V = hashlib.sha256((ROOT / "assets/logo/12step-logotype-white.svg").read_bytes()).hexdigest()[:10]
 
@@ -286,16 +286,28 @@ def changelog():
     (DOCS / "changelog.html").write_text(page(f"{NAME} changelog", "Changelog", body, f"What changed in each {NAME} release."))
 
 
-def firmware(image):
+def firmware(image, zx_image, sid_image):
+    # Every flavour: the installer's first step picks one. A ZX or SID image
+    # appears once one has been built (or copied in); without it the page leaves it out.
     d = DOCS / "firmware"
     d.mkdir(exist_ok=True)
     if image.exists():
         shutil.copyfile(image, d / "12-step-program.bin")
+    if zx_image.exists():
+        shutil.copyfile(zx_image, d / "12-step-program-zx.bin")
+    if sid_image.exists():
+        shutil.copyfile(sid_image, d / "12-step-program-sid.bin")
     files = {"app": "12-step-program.bin", "install": "install.bin", "boot": "boot_area.bin"}
+    if (d / "12-step-program-zx.bin").exists():
+        files["app_zx"] = "12-step-program-zx.bin"
+    if (d / "12-step-program-sid.bin").exists():
+        files["app_sid"] = "12-step-program-sid.bin"
     meta = {"version": VERSION, "files": {k: {"file": f, "sha256": hashlib.sha256((d / f).read_bytes()).hexdigest()}
                                           for k, f in files.items()}}
     (d / "latest.json").write_text(json.dumps(meta, indent=2) + "\n")
-    print(f"site: firmware {VERSION}, image {meta['files']['app']['sha256'][:12]}")
+    print(f"site: firmware {VERSION}, image {meta['files']['app']['sha256'][:12]}"
+          + (f", ZX {meta['files']['app_zx']['sha256'][:12]}" if "app_zx" in files else ", no ZX image")
+          + (f", SID {meta['files']['app_sid']['sha256'][:12]}" if "app_sid" in files else ", no SID image"))
 
 
 if __name__ == "__main__":
@@ -304,5 +316,7 @@ if __name__ == "__main__":
     manual()
     tutorial()
     changelog()
-    firmware(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "pocket-drums/build/bluetooth/pocket-drums.bin")
+    firmware(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "pocket-drums/build/bluetooth/pocket-drums.bin",
+             Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "pocket-drums/build/zx/bluetooth/pocket-drums.bin",
+             Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "pocket-drums/build/sid/bluetooth/pocket-drums.bin")
     print("site: docs/index.html, install.html, manual.html, tutorial.html, changelog.html, projects.html, apps.html")
